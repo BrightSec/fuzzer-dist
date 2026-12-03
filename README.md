@@ -7,7 +7,7 @@
 
 <p align="center">
   <a href="https://github.com/BrightSec/fuzzer-dist/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/BrightSec/fuzzer-dist?label=latest%20release&color=d946ef"></a>
-  <img alt="Platform" src="https://img.shields.io/badge/platform-Linux%20x64%20%7C%20arm64-0ea5e9">
+  <img alt="Platform" src="https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows%20(WSL%202)-0ea5e9">
 </p>
 
 ![The EVE dashboard: confirmed findings across runs, the path from faults to findings, and the most severe open findings](docs/images/dashboard.png)
@@ -16,10 +16,12 @@ This repository hosts the released binaries. There is no source code here.
 
 | Binary | What it is |
 | --- | --- |
-| `workspace-linux-x64`, `workspace-linux-arm64` | **The EVE workspace**: a local web app where you start and review fuzzing runs. Most people need only this one. |
+| `workspace-linux-x64`, `workspace-linux-arm64` | **The EVE workspace** for Linux, and for Windows through WSL 2: a local web app where you start and review fuzzing runs. Most people need only this one. |
+| `workspace-darwin-arm64`, `workspace-darwin-x64` | The EVE workspace for macOS (Apple Silicon and Intel). |
+| `install-eve.ps1` | The Windows installer. It sets up the Linux workspace inside WSL 2 for you. |
 | `fuzzer-linux-x64`, `fuzzer-linux-arm64` | The fuzzing engine on its own, as a command-line tool. The workspace downloads and updates it for you. |
 
-Each binary ships with a `.sha256` checksum file.
+Each file ships with a `.sha256` checksum file.
 
 ---
 
@@ -43,9 +45,15 @@ Each binary ships with a `.sha256` checksum file.
 
 You need:
 
-- **A Linux machine**, x64 or arm64, with enough room for build images. 20 GB free for Docker is a comfortable start.
-- **Docker**, running, and usable by your user without `sudo` (your user is in the `docker` group). EVE builds and fuzzes each target inside containers.
-- **git**.
+- **A computer** with enough room for build images. 20 GB free for Docker is a comfortable start. One of:
+  - **Linux**, x64 or arm64.
+  - **macOS 15 or later**, on Apple Silicon or Intel.
+  - **Windows 10 22H2 or Windows 11**, through WSL 2 (the Windows Subsystem for Linux). EVE runs inside a Linux distro such as Ubuntu.
+- **Docker**, running. EVE builds and fuzzes each target inside containers.
+  - On Linux: Docker Engine (or Docker Desktop), usable by your user without `sudo` (your user is in the `docker` group).
+  - On macOS: [Docker Desktop for Mac](https://docs.docker.com/desktop/setup/install/mac-install/), with at least 8 GB of memory (Settings → Resources).
+  - On Windows: [Docker Desktop for Windows](https://docs.docker.com/desktop/setup/install/windows-install/) with the WSL 2 backend, and **WSL integration turned on for your distro** (Settings → Resources → WSL Integration).
+- **git**. On Windows, inside the WSL distro (Ubuntu has it).
 - **A Bright API key** from [app.brightsec.com](https://app.brightsec.com). It licenses the fuzzer.
 - **An AI model endpoint and key.** OpenAI, Azure OpenAI, Anthropic, AWS Bedrock, Ollama, or any OpenAI-compatible API (see [step 5](#5-connect-your-accounts)).
 - **Network access** to GitHub (tool downloads and updates), your Bright host, and your model endpoint.
@@ -69,6 +77,65 @@ chmod +x workspace-linux-x64
 On an arm64 machine, use `workspace-linux-arm64` in all four lines.
 
 You can also pick a specific version from the [Releases](https://github.com/BrightSec/fuzzer-dist/releases) page.
+
+### On macOS
+
+Use `workspace-darwin-arm64` on Apple Silicon, or `workspace-darwin-x64` on an Intel Mac:
+
+```sh
+curl -fLO https://github.com/BrightSec/fuzzer-dist/releases/latest/download/workspace-darwin-arm64
+curl -fLO https://github.com/BrightSec/fuzzer-dist/releases/latest/download/workspace-darwin-arm64.sha256
+shasum -a 256 -c workspace-darwin-arm64.sha256   # should print: workspace-darwin-arm64: OK
+chmod +x workspace-darwin-arm64
+```
+
+If you downloaded the file with a browser instead of `curl`, macOS blocks it the first time. Clear that once:
+
+```sh
+xattr -d com.apple.quarantine workspace-darwin-arm64
+```
+
+Then follow the install steps below with `./workspace-darwin-arm64` in place of `./workspace-linux-x64`. Docker Desktop must be running.
+
+### On Windows (WSL 2)
+
+There is no Windows program. EVE runs as the Linux workspace inside WSL 2, uses Docker Desktop through its WSL integration, and you open it in your normal Windows browser.
+
+**The one-line installer.** Start Docker Desktop, then open PowerShell (no administrator rights needed) and run:
+
+```powershell
+irm https://github.com/BrightSec/fuzzer-dist/releases/latest/download/install-eve.ps1 | iex
+```
+
+It checks each requirement and tells you how to fix the first one that is missing: the Windows version, WSL 2 and a Linux distro, Docker Desktop, and Docker Desktop's WSL integration for that distro. If you have no distro yet, it offers to run `wsl --install -d Ubuntu`, and asks first: that needs administrator approval, and Windows may need a reboot. Then it downloads the workspace inside the distro, checks it against its `.sha256` and installs it as the `bright-workspace` command.
+
+To choose options, run it like this instead:
+
+```powershell
+& ([scriptblock]::Create((irm https://github.com/BrightSec/fuzzer-dist/releases/latest/download/install-eve.ps1))) -Distro Ubuntu -Service
+```
+
+| Option | What it does |
+| --- | --- |
+| `-Distro NAME` | The WSL distro to install into. Default: your default WSL 2 distro. |
+| `-Port N` | The port EVE listens on. Default: `8790`. |
+| `-Service` | Also set up the background service (see [Install](#3-install)). Needs systemd on in the distro. |
+
+**Or install by hand.** Open **Ubuntu** from the Start menu (or run `wsl` in PowerShell) and use the same commands as on Linux:
+
+```sh
+cd ~
+curl -fLO https://github.com/BrightSec/fuzzer-dist/releases/latest/download/workspace-linux-x64
+curl -fLO https://github.com/BrightSec/fuzzer-dist/releases/latest/download/workspace-linux-x64.sha256
+sha256sum -c workspace-linux-x64.sha256      # should print: workspace-linux-x64: OK
+chmod +x workspace-linux-x64
+./workspace-linux-x64 --install
+```
+
+On Windows on ARM, use `workspace-linux-arm64`. Run `docker info` in Ubuntu first: if it says `docker` is not found, turn on WSL integration for Ubuntu in Docker Desktop.
+
+> [!IMPORTANT]
+> **Keep EVE's data in the Linux filesystem**, such as the default `~/.bright-workspace`, not under `/mnt/c` or another Windows drive. Builds on a Windows drive are very slow, and Linux file permissions do not work there. The System check warns about this.
 
 ---
 
@@ -94,6 +161,17 @@ loginctl enable-linger "$USER"   # optional: keep it running after you log out, 
 
 Restarting the service never interrupts runs in progress: the new instance reconnects to them.
 
+On **macOS**, `--install-daemon` sets up a launchd LaunchAgent instead. It starts EVE when you log in and keeps it running while you are logged in, so you do not need `loginctl`.
+
+On **Windows (WSL 2)**, the service needs systemd in your distro. Recent Ubuntu installs have it on. If not, add these two lines to `/etc/wsl.conf` in the distro (`sudo nano /etc/wsl.conf`), then run `wsl --shutdown` in PowerShell and open the distro again:
+
+```ini
+[boot]
+systemd=true
+```
+
+Without systemd, `--install-daemon` explains this and installs no service; start EVE with `bright-workspace` in a terminal instead. Either way, Windows stops a WSL distro soon after you close its last terminal, and EVE and its runs stop with it. Keep a WSL terminal open while you use EVE. You do not need `loginctl enable-linger` on Windows.
+
 **Try it without installing.**
 
 ```sh
@@ -107,6 +185,8 @@ All three options take `--port N` (default `8790`) and `--data DIR` (default `~/
 ## 4. Open the workspace
 
 Open **<http://127.0.0.1:8790>** in your browser.
+
+On Windows, open **<http://localhost:8790>** in your Windows browser. WSL forwards it to EVE inside the distro.
 
 EVE listens on this machine only and has no login page. To use it from another computer, see [Use it from another computer](#use-it-from-another-computer).
 
@@ -265,6 +345,13 @@ rm ~/.local/bin/bright-workspace
 rm -r ~/.bright-workspace                          # removes all runs and settings
 ```
 
+On Windows, run these inside the WSL distro. On macOS, replace the first line with:
+
+```sh
+launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/com.brightsec.bright-workspace.plist
+rm ~/Library/LaunchAgents/com.brightsec.bright-workspace.plist
+```
+
 ---
 
 ## 10. Troubleshooting
@@ -276,9 +363,15 @@ Start with **Settings → System check**. Every line explains what it found and 
 | **Bright license** is red | Check `BRIGHT_TOKEN`, and `BRIGHT_HOSTNAME` if you are not on `app.brightsec.com`. |
 | **Inference** is red | The check names the problem: a rejected key (check `INFERENCE_TOKEN`), an unknown model (check `AI_MODEL` against your provider's model list), or a wrong address (check `INFERENCE_URL`). |
 | **Docker** is red or yellow | Make sure the Docker daemon is running and your user can run `docker info` without `sudo`. A yellow line about free space means harness images need more room: run `docker system prune` or move Docker's data folder. |
-| `bright-workspace: command not found` | Add `~/.local/bin` to your `PATH`, or install with `--bin-dir` pointing at a folder already on it. |
+| `bright-workspace: command not found` | Add `~/.local/bin` to your `PATH`, or install with `--bin-dir` pointing at a folder already on it. On Windows, open a new WSL terminal after installing. |
+| macOS: **Docker** is yellow about memory | Give Docker Desktop at least 8 GB in Settings → Resources, then Apply & restart. |
+| macOS refuses to open the workspace, or says it cannot check it for malicious software | The file was downloaded with a browser. Run `xattr -d com.apple.quarantine` on it (see [On macOS](#on-macos)). |
+| Windows: `docker` is not found in WSL, or **Docker** is red | Start Docker Desktop. In Settings → Resources → WSL Integration, turn it on for your distro, press Apply & restart, and open a new WSL terminal. |
+| Windows: **Docker** is yellow about memory | Docker Desktop uses WSL's memory limit. In `%UserProfile%\.wslconfig` on Windows, put `memory=8GB` under `[wsl2]`, run `wsl --shutdown`, and start Docker Desktop again. |
+| Windows: builds are very slow, or **Disk** warns about a Windows drive | EVE's data is under `/mnt/c` or another Windows drive. Use a folder in the Linux filesystem, such as the default `~/.bright-workspace`. |
+| Windows: <http://localhost:8790> does not open | Check that EVE is running in the WSL terminal. If it is, run `wsl --shutdown` in PowerShell, open the distro and start EVE again. If you changed `localhostForwarding` in `.wslconfig`, set it back to `true`. |
 | A run ends with no targets | EVE found no functions it could harness. Add **Guidance** that points at the code that parses input, and say how to build it. |
-| Something else | Open **Live log** on the run, or read `~/.bright-workspace/workspace.log`. With the service: `journalctl --user -u bright-workspace`. |
+| Something else | Open **Live log** on the run, or read `~/.bright-workspace/workspace.log`. With the service: `journalctl --user -u bright-workspace` (on macOS, `~/.bright-workspace/launchd.log`). |
 
 ---
 
