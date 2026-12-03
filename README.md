@@ -48,7 +48,7 @@ You need:
 - **A computer** with enough room for build images. 20 GB free for Docker is a comfortable start. One of:
   - **Linux**, x64 or arm64.
   - **macOS 15 or later**, on Apple Silicon or Intel.
-  - **Windows 10 22H2 or Windows 11**, through WSL 2 (the Windows Subsystem for Linux). EVE runs inside a Linux distro such as Ubuntu.
+  - **Windows 10 22H2 (build 19045) or Windows 11 23H2 (build 22631) or later**, through WSL 2 (the Windows Subsystem for Linux). EVE runs inside a Linux distro such as Ubuntu.
 - **Docker**, running. EVE builds and fuzzes each target inside containers.
   - On Linux: Docker Engine (or Docker Desktop), usable by your user without `sudo` (your user is in the `docker` group).
   - On macOS: [Docker Desktop for Mac](https://docs.docker.com/desktop/setup/install/mac-install/), with at least 8 GB of memory (Settings → Resources).
@@ -107,7 +107,9 @@ There is no Windows program. EVE runs as the Linux workspace inside WSL 2, uses 
 irm https://github.com/BrightSec/fuzzer-dist/releases/latest/download/install-eve.ps1 | iex
 ```
 
-It checks each requirement and tells you how to fix the first one that is missing: the Windows version, WSL 2 and a Linux distro, Docker Desktop, and Docker Desktop's WSL integration for that distro. If you have no distro yet, it offers to run `wsl --install -d Ubuntu`, and asks first: that needs administrator approval, and Windows may need a reboot. Then it downloads the workspace inside the distro, checks it against its `.sha256` and installs it as the `bright-workspace` command.
+It checks each requirement and tells you how to fix the first one that is missing: the Windows version, WSL 2 and a Linux distro, and that `docker` works inside that distro (if it does not, it tells you whether to install Docker Desktop, start it, or turn on its WSL integration for the distro). If you have no distro yet, it offers to run `wsl --install -d Ubuntu`, and asks first: that needs administrator approval, and Windows may need a reboot. Then it downloads the workspace inside the distro, checks it against its `.sha256` and installs it as the `bright-workspace` command. If EVE is already running, it tells you to restart it so the new version is used.
+
+Run it as your normal Windows user, not in an administrator PowerShell: WSL distros belong to each user, and it warns if it runs elevated.
 
 To choose options, run it like this instead:
 
