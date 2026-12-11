@@ -448,7 +448,7 @@ The **Triage guard** line in the finding's details says which of these applied.
 
 The finding proves that the input picks which type gets created, which is what deserialization and expression-injection attacks need. Its impact shows as `logic-bypass`, not code execution, unless the evidence shows execution.
 
-In the finding, **Harness output** shows a line like `BRIGHT-HONEYPOT: java/deserialize reached via org.yaml.snakeyaml.Yaml.load`, which names the library call your code made. Under it, a `BRIGHT-HONEYPOT-PROOF: (checked by bright-agent)` line means EVE tied the line to its own trap in that container. A replay in the Lab or your own shell prints no proof line, and that is normal.
+In the finding, **Harness output** shows a line like `BRIGHT-HONEYPOT: java/deserialize reached via org.yaml.snakeyaml.Yaml.load`, which names the library call your code made. Under it, a `BRIGHT-HONEYPOT-PROOF: (checked by bright-agent)` line means bright-agent checked the line against its own trap in that container. The finding's name gives the result: a name that starts with **honeypot-unverified** means the check failed. A replay in the Lab or your own shell prints no proof line, and that is normal.
 
 In every **Reproduce** command, the harness command after `sh -c` starts with `[ -r /opt/bright-honeypot/env ] && . /opt/bright-honeypot/env;`. This turns the Java trap on in the harness container (the Python trap needs no prefix), and the Lab replays the finding with the same start. Keep it when you replay a Java finding yourself, or the Java trap is not there to fire. When you replay a Java finding (the Reproduce command or the Lab), the JVM first prints `Picked up JAVA_TOOL_OPTIONS: ...`. That is how the trap is attached to the JVM and is expected.
 
