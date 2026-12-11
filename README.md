@@ -371,18 +371,18 @@ Click a tile to open the full card. It shows how many targets EVE picked and how
 
 A finished run moves to **History**:
 
-![Finished runs on the History page, with their findings and the dropped and harness-artifact groups](docs/images/results.png)
+![Finished runs on the History page, with their security findings and the Robustness group](docs/images/results.png)
 
-Each finding shows its severity, a name that says what it is and where (`Path traversal in FileService.getFile`), and the source file. Two groups are kept apart from the findings, so nothing is hidden:
+Each finding shows its severity, a name that says what it is and where (`Path traversal in FileService.getFile`), and the source file. Security findings come first.
 
-- **Dropped (not a security issue)**: EVE reproduced the fault, but triage judged it not a security issue. The finding says why.
-- **Harness artifacts**: the fault was in the test harness EVE built, not in your code. EVE re-tests these, and they say nothing about the target.
+- **Robustness**: real bugs EVE found that triage judged not to be security issues, for example no trust boundary is crossed, the code is not reachable from untrusted input, or its caller recovers. The finding says why. **Move to Robustness…** puts a finding there by hand.
+- False positives and harness defects (faults in the test harness EVE built, not in your code) are not shown in any list, count or report. They stay in the run's files and logs (**⋯ → Download logs (zip)**), so Bright support can still look at them.
 
-The report (**⋯ → Open report**) has filters for **All**, **Open**, **Fixed**, **Dropped** and **Harness artifacts**. It can be copied, downloaded as Markdown, or printed.
+The report (**⋯ → Open report**) has filters for **All**, **Open**, **Fixed** and **Robustness**. It can be copied, downloaded as Markdown, or printed.
 
 ### Read a finding
 
-Click a finding to open it. At the top, **Open in Lab**, **Drop…** and **Delete**. Then the **Story**: the attack in six panels.
+Click a finding to open it. At the top, **Open in Lab**, **Move to Robustness…** and **Delete**. Then the **Story**: the attack in six panels.
 
 ![A finding's Story: way in, what is sent, where it goes, what breaks, impact and proof](docs/images/finding.png)
 
@@ -443,7 +443,7 @@ A finding that no replay reproduced shows **confirmed not reproduced** and a cor
 
 **Open in Lab** rebuilds the finding's harness in a throwaway Docker container and opens a shell on the **Lab** tab, with the input at `/payload` and `/repro.sh` to replay it. Beside the shell, the **Lab AI** works the finding with you in the same shell. You can set how hard it thinks. It can attach files to the finding, such as a proof of concept or inputs, and it can propose edits to the finding (severity, name, impact, attacker controls, exploitability, assessment). You approve or reject each edit, and **Revert** undoes one later. Labs survive an EVE restart or update.
 
-**Drop…** sets a finding aside with your reason, and **Delete** removes it. Both are recorded on the finding.
+**Move to Robustness…** lists a finding under Robustness with your reason, and **Delete** removes it. Both are recorded on the finding.
 
 ---
 
