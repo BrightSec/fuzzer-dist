@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>Bright's AI fuzzing workspace.</b> Drop in your source code, and EVE finds the functions that handle untrusted input,<br>
-  builds harnesses for them, fuzzes them, and reports only the bugs it could reproduce, with a ready-to-run proof for each one.
+  builds harnesses for them, fuzzes them, and reports the bugs it reproduced, each with a ready-to-run proof, and marks any that a replay could not confirm.
 </p>
 
 <p align="center">
@@ -10,7 +10,7 @@
   <img alt="Platform" src="https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows%20(WSL%202)-0ea5e9">
 </p>
 
-![The EVE dashboard: confirmed findings across runs, the path from faults to findings, and the most severe open findings (sample data, EVE v0.57.95)](docs/images/dashboard.png)
+![The EVE dashboard: confirmed findings across runs, the path from faults to findings, and the most severe open findings (sample data, EVE v0.57.96)](docs/images/dashboard.png)
 
 This repository hosts the released binaries. There is no source code here.
 
@@ -23,7 +23,7 @@ This repository hosts the released binaries. There is no source code here.
 
 Each file ships with a `.sha256` checksum file.
 
-> The screenshots in this README show sample data: [BrokenCrystals](https://github.com/NeuraLegion/brokencrystals), [DVWA](https://github.com/digininja/DVWA), [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) and OpenSSL 1.0.1f (Heartbleed, fixed in 2014). They were taken on EVE v0.57.95.
+> The screenshots in this README show sample data: [BrokenCrystals](https://github.com/NeuraLegion/brokencrystals), [DVWA](https://github.com/digininja/DVWA), [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) and OpenSSL 1.0.1f (Heartbleed, fixed in 2014). This guide and its screenshots match EVE v0.57.96, the release it ships with.
 
 ---
 
@@ -32,13 +32,13 @@ Each file ships with a `.sha256` checksum file.
 About five minutes of setup. After that, a run goes on by itself.
 
 1. **Install.** Download the workspace for your system, check it, and run `./workspace-<os>-<arch> --install`, then `bright-workspace`. On Windows, start Docker Desktop and run the one-line installer in PowerShell. See [Download](#2-download) and [Install](#3-install).
-2. **Open EVE** at <http://127.0.0.1:8790> (on Windows, <http://localhost:8790>). Until your keys are saved, the Dashboard shows a **Finish setup** checklist. **Fix in Settings** takes you to the field to fill in, under **Settings → Bright & AI**.
+2. **Open EVE** at <http://127.0.0.1:8790> (on Windows, <http://localhost:8790>). Until the Bright license and Inference checks pass, a **Finish setup** checklist shows at the top of every page, and runs cannot start. **Fix in Settings** takes you to the field to fill in, under **Settings → Bright & AI**.
 3. **Add your keys.** Paste a Bright API key into `BRIGHT_TOKEN`. A personal, organization or project key works, as long as it has the `projects:read` scope. Add your model: `INFERENCE_TOKEN` and `AI_MODEL`, and `INFERENCE_URL` unless you use OpenAI. Press **Save settings**.
 
    ![Settings → Bright & AI the first time EVE opens: nothing set yet](docs/images/settings-first-open.png)
 
 4. **Check the system.** Saving runs the **System check** on the **Status** tab. Green means ready. Yellow is a warning that says what to do; runs still start. Red blocks runs until you fix it.
-5. **Start a run.** Open **Runs** and drop a source archive (`.zip`, `.tar`, `.tar.gz` or `.tgz`) on the upload box, or paste a repository link. In **New run**, the defaults are fine: Reasoning effort High, no Guidance. Press **Start run**.
+5. **Start a run.** Open **Runs** and drop a source archive (`.zip`, `.tar`, `.tar.gz` or `.tgz`) on the upload box, or paste a repository link. In **New run**, the defaults are fine: Reasoning effort High, no Guidance. **Fix findings** is on by default. On a repository-link run it opens a pull request with the fixes; turn it off to only report. Press **Start run**.
 6. **Follow it.** The run appears as a tile under **In progress**. Click it for the full card: which function EVE is fuzzing, the findings so far, time and tokens. **Live log** shows the detail.
 7. **Read your first finding.** A finished run moves to **History**. Open the most severe finding. Its **Story** tells the attack in six panels, from the way in to the proof, and the **Attack path** below shows how the fuzzer got there. See [Read a finding](#read-a-finding).
 8. **Know the labels.** The last step of the attack path names what caught the bug: **CRASH**, **MISMATCH**, **ESCAPE**, **RESOURCE** or **INVARIANT**. A coral **Not reproduced** means a replay did not trigger it again. See [Labels](#labels).
@@ -183,7 +183,7 @@ The command is linked from `~/.local/bin`, so that folder must be on your `PATH`
 ```
 
 - As your normal user, it installs a systemd user service and turns on lingering for you, so EVE keeps running after you log out and starts at boot. If it cannot turn lingering on, it prints the command to run.
-- With `sudo`, it installs a system service that runs as root.
+- With `sudo`, it installs a system service that runs as root and starts at boot. `sudo` does not search `~/.local/bin`, so give the full path: `sudo ./workspace-linux-x64 --install-daemon`, or `sudo "$(command -v bright-workspace)" --install-daemon` after `--install`. The data folder follows `$HOME`, which `sudo` sets to root's on most systems, so the system service keeps its data in `/root/.bright-workspace`, not yours: add your keys again in that instance. To use another folder, add `--data DIR`.
 
 Restarting the service never interrupts runs in progress: the new instance reconnects to them.
 
@@ -220,11 +220,13 @@ The left-hand bar has five sections:
 
 | Section | What it is for |
 | --- | --- |
-| **Dashboard** | Totals across all your runs, and the most severe open findings. Until your keys are saved, it starts with a **Finish setup** checklist. |
+| **Dashboard** | Totals across all your runs, and the most severe open findings. |
 | **Runs** | Start new runs and watch the ones in progress. |
 | **History** | Finished runs and every finding they produced. |
 | **Lab** | Hands-on shells and a Lab AI for working a finding. |
 | **Settings** | Accounts, models, run defaults, network, remote access, tools and the system check. |
+
+Until the Bright license and Inference checks pass, a **Finish setup** checklist shows at the top of every page, and runs cannot start.
 
 Hover over an icon in the left-hand bar to see its name. Below it, **Byte calculator** and **Reference** (sanitizer and error terms) open a side panel. Terms with a **?** in logs and findings link to the same reference.
 
@@ -232,7 +234,7 @@ Hover over an icon in the left-hand bar to see its name. Below it, **Byte calcul
 
 ## 5. Connect your accounts
 
-Open **Settings**. It has seven tabs, and one **Save settings** button at the bottom saves all of them together, to `~/.bright-workspace/.env` (readable only by you).
+Open **Settings**. It has seven tabs. One **Save settings** button at the bottom saves all tabs except Remote access, which has its own **Apply and restart**. Keys and tokens go to `~/.bright-workspace/.env`; run defaults and the update toggle go to `~/.bright-workspace/workspace.json`. Both files are readable only by you.
 
 | Tab | What is in it |
 | --- | --- |
@@ -242,7 +244,7 @@ Open **Settings**. It has seven tabs, and one **Save settings** button at the bo
 | **Network** | Proxy, Docker and package mirrors, air-gapped mode. |
 | **Lab** | An optional separate model for the Lab and co-triage, and OpenAI account headers. |
 | **Remote access** | Bind address, access token and HTTPS. |
-| **Tools & updates** | Which STAR Harness and EVE builds runs use, custom builds, and automatic updates. |
+| **Tools & updates** | Which STAR Harness (the agent that picks targets, builds harnesses and triages what the fuzzer finds) and EVE builds runs use, custom builds, and automatic updates. |
 
 ![Settings → Bright & AI with a key saved and the model set](docs/images/settings-bright-ai.png)
 
@@ -397,7 +399,7 @@ On a narrow screen (below 480 px) **Way in**, **Impact** and **Proof** fold to o
 
 Below the Story come any edits and attachments from the Lab, the details (Impact, Outcome, Target, Found after, Resource usage), and the **Attack path**:
 
-![The attack path: from the function's entry through each discovery to the fault, with the What breaks panel selected](docs/images/attack-path.png)
+![The attack path: from the function's entry through each discovery to the fault, with the fault step ringed](docs/images/attack-path.png)
 
 The attack path is how the fuzzer reached the input that broke the code. It starts at the function's entry with its seed. Each rise is a discovery that reached new code, labelled with the mutation that did it. A flat stretch marked **stuck** is the search trying without getting further. A thin curve ending in ✕ is a dead end. The last point is the fault. Click a Story panel to light up its steps on the path, or click a step to light up its panel. **Show steps** lists every step as text.
 
@@ -413,9 +415,11 @@ The fault at the end of the attack path is labelled with what caught the bug:
 | --- | --- |
 | **CRASH** | The program faulted: a sanitizer report (such as a heap buffer overflow or use-after-free), a signal, a panic or an uncaught exception. |
 | **MISMATCH** | A differential check: two sides that should agree gave different results for the same input. **What breaks** shows the expected value next to the actual one. |
-| **ESCAPE** | The input made the code act outside its boundary, such as opening a file outside the allowed folder. Path traversal, SSRF, XXE and command-injection findings get this label too. |
-| **RESOURCE** | The input hit a memory or CPU limit, or made the code hang. **What breaks** shows the usage. |
+| **ESCAPE** | The input made the code act outside its boundary, such as opening a file outside the allowed folder. Path traversal, SSRF, XXE and command-injection findings get this label too, unless they were dropped or are harness artifacts. |
+| **RESOURCE** | The input hit a memory or CPU limit (**Memory limit exceeded**, **CPU limit exceeded**), or made the code hang. **What breaks** shows the usage. |
 | **INVARIANT** | A rule the code must always keep was broken, such as a token without a valid signature being accepted. |
+
+A finding that fits none of these shows its raw outcome in capitals, or **FAULT** when no outcome was recorded.
 
 A finding that no replay reproduced shows **confirmed not reproduced** and a coral line in **Proof**:
 
@@ -473,6 +477,8 @@ By default EVE accepts connections from the machine it runs on only. There are t
 3. Choose **HTTPS**: **Self-signed certificate** (EVE makes one and renews it; browsers warn about it the first time) or **My certificate** (upload a PEM certificate and key, or a PFX file). Without HTTPS the token travels only base64-encoded.
 4. Press **Apply and restart**. Running scans and open labs keep going.
 
+On Windows (not tested on a real Windows host): in WSL 2's default network mode, other computers cannot reach the distro. Turn on mirrored networking (`networkingMode=mirrored` under `[wsl2]` in `%UserProfile%\.wslconfig`, then `wsl --shutdown`), or forward the port from Windows.
+
 Your browser then asks for the token in a sign-in box: any username (for example `eve`), and the token as the password. API clients send `Authorization: Api-Key <token>`.
 
 **SSH tunnel.** This needs no change in EVE:
@@ -490,11 +496,21 @@ Everything lives in the data folder, `~/.bright-workspace` by default:
 | Path | Contents |
 | --- | --- |
 | `.env` | Your settings and tokens (mode `0600`) |
+| `workspace.json` | Run defaults, the update toggle and the remote-access settings, including the access token (mode `0600`) |
 | `sessions/` | One folder per run: the source, report, findings, fixes and logs |
 | `bin/` | The workspace, fuzzer and agent binaries in use |
 | `workspace.log` | The workspace's own log |
 
 Delete runs you no longer need from **History** (one at a time, or **Select all** then **Delete selected**). When the last active run ends, EVE also removes the Docker containers, images and volumes that its runs created.
+
+### Docker cleanup
+
+*Pending the next STAR Harness release (after v0.1.100):* each run removes only the Docker containers and images it created, found by their labels, and never touches other Docker work on the same daemon. Two variables control this. They are passed to STAR Harness; a line you add to `.env` by hand is kept and passed to every run.
+
+| Variable | What it does |
+| --- | --- |
+| `BRIGHT_SHARED_DOCKER` | EVE sets it to `1` for every run: several scans share one Docker daemon, and each finding's harness image is kept for the Lab. Docker cleanup does not depend on it: whether or not it is set, every sweep removes only the containers and images this run created (found by its `bright.agent.run` label). |
+| `FUZZER_DOCKER_CACHE_CAP` | Opt-in BuildKit cache cap (a Docker size, such as `20gb`). The build cache records no owner, so by default it is never pruned (pruning would drop other builds' cache) and is left to Docker's own builder garbage collection (`builder.gc` in `daemon.json`). When set, the cache is trimmed to this size, most recently used kept, before each harness build and when Docker's disk fills mid-run. On a full disk, fuzzing also removes this run's own dangling images and retries the target once. *Pending:* once the EVE setting for it ships, EVE passes `FUZZER_DOCKER_CACHE_CAP=20gb` by default. |
 
 ### Uninstall
 
@@ -504,7 +520,16 @@ rm ~/.local/bin/bright-workspace
 rm -r ~/.bright-workspace                          # removes all runs and settings
 ```
 
-If you installed the service with `sudo`, use `sudo systemctl disable --now bright-workspace` instead of the first line. On Windows, run these inside the WSL distro. On macOS, replace the first line with:
+If you installed the service with `sudo`, also remove the system service, root's link and root's data folder:
+
+```sh
+sudo systemctl disable --now bright-workspace
+sudo rm /etc/systemd/system/bright-workspace.service
+sudo rm /root/.local/bin/bright-workspace
+sudo rm -r /root/.bright-workspace                 # or the --data folder you chose
+```
+
+On Windows, run these inside the WSL distro. On macOS, replace the first line of the first block with:
 
 ```sh
 launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/com.brightsec.bright-workspace.plist
@@ -522,7 +547,7 @@ Start with **Settings → Status**. Every line of the System check explains what
 | **Bright license** is red: the key was rejected | Check `BRIGHT_TOKEN`, and `BRIGHT_HOSTNAME` if you are not on `app.brightsec.com`. Personal, organization and project keys all work, but the key needs the `projects:read` scope. |
 | **Inference** is red | The check names the problem: a rejected key (check `INFERENCE_TOKEN`), an unknown model (check `AI_MODEL` against your provider's model list), or a wrong address (check `INFERENCE_URL`). |
 | A run shows **⚠ The model hit a cybersecurity content block** | The model provider refused a request as a cybersecurity risk. Use a model or account allowed to do security work. On OpenAI, set `AI_CYBER_ACCESS_PROGRAM` (and `LAB_ACCESS_PROGRAMS` for the Lab) to the access program your account has. |
-| **Docker** is red or yellow | Make sure the Docker daemon is running and your user can run `docker info` without `sudo`. A yellow line about free space means harness images need more room: run `docker system prune` or move Docker's data folder. |
+| **Docker** is red or yellow | Make sure the Docker daemon is running and your user can run `docker info` without `sudo`. A yellow line about free space means harness images need more room. Do not run `docker system prune`: it removes other programs' Docker data too. *(Pending U3: the resource bar's **Review and clean up…** will do this for you.)* For now, with no run or Lab open, remove only EVE's leftovers: `docker container prune --filter label=bright.agent=container`, then `docker image prune -a --filter label=bright.agent=image` (this also removes harness images kept for the Lab). These labels come with the next STAR Harness release (after v0.1.100); objects from earlier runs carry none, so remove those by hand with `docker image ls` and `docker image rm`. Or move Docker's data folder. See [Docker cleanup](#docker-cleanup). |
 | **Tools** is red, or no tools download | EVE could not reach GitHub. Set a proxy under **Settings → Network**, or upload the STAR Harness and EVE builds under **Settings → Tools & updates**. |
 | **Network** is red | A mirror did not answer, or air-gapped mode has no Docker Hub mirror. Check the URL, and `NO_PROXY` if the mirror is internal. |
 | `bright-workspace: command not found` | Add `~/.local/bin` to your `PATH`, or install with `--bin-dir` pointing at a folder already on it. On Windows, open a new WSL terminal after installing. |
@@ -532,9 +557,9 @@ Start with **Settings → Status**. Every line of the System check explains what
 | Windows: **Docker** is yellow about memory | Docker Desktop uses WSL's memory limit. In `%UserProfile%\.wslconfig` on Windows, put `memory=8GB` under `[wsl2]`, run `wsl --shutdown`, and start Docker Desktop again. |
 | Windows: builds are very slow, or **Disk** warns about a Windows drive | EVE's data is under `/mnt/c` or another Windows drive. Use a folder in the Linux filesystem, such as the default `~/.bright-workspace`. |
 | Windows: <http://localhost:8790> does not open | Check that EVE is running in the WSL terminal. If it is, run `wsl --shutdown` in PowerShell, open the distro and start EVE again. If you changed `localhostForwarding` in `.wslconfig`, set it back to `true`. |
-| The service stops when you log out (Linux) | Lingering is off. Run `sudo loginctl enable-linger $USER`, or install a system service with `sudo bright-workspace --install-daemon`. |
+| The service stops when you log out (Linux) | Lingering is off. Run `sudo loginctl enable-linger $USER`, or install a system service with `sudo "$(command -v bright-workspace)" --install-daemon` (it uses root's data folder; see [Install](#3-install)). |
 | A run ends with no targets | EVE found no functions it could harness. Add **Guidance** that points at the code that parses input, and say how to build it. |
-| Something else | Open **Live log** on the run, or **Settings → Status → EVE log**. **⋯ → Download logs (zip)** collects every log of a run for Bright support. With the service: `journalctl --user -u bright-workspace` (on macOS, `~/.bright-workspace/launchd.log`). |
+| Something else | Open **Live log** on the run, or **Settings → Status → EVE log**. **⋯ → Download logs (zip)** collects every log of a run for Bright support. With the user service: `journalctl --user -u bright-workspace`; with the `sudo` system service: `sudo journalctl -u bright-workspace` (on macOS, `~/.bright-workspace/launchd.log`). |
 
 ---
 
