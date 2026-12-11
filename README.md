@@ -233,7 +233,7 @@ The top bar shows how busy this machine is: **CPU**, **RAM** and **Disk** (the d
 ![The top bar's resource chips: CPU 34%, RAM 58%, Disk 40%](docs/images/resource-bar.png)
 
 - On WSL 2, CPU and RAM are the WSL VM's, not the whole Windows PC's. With your runs inside the distro, the Disk chip is WSL's virtual disk, and a **Windows C:** chip shows the Windows drive that holds that disk's file (it cannot grow once C: is full).
-- With Docker Desktop (macOS, Windows, or Linux with Desktop), Docker's data sits inside the Docker Desktop VM, whose disk EVE cannot measure. There is no Docker chip then; the Disk chip's details give the size of Docker's data instead.
+- With Docker Desktop (macOS, Windows, or Linux with Desktop), and likewise with colima or a remote Docker daemon, Docker's data sits inside the Docker Desktop VM, whose disk EVE cannot measure. There is no Docker chip then; the Disk chip's details give the size of Docker's data instead.
 
 When a disk chip reaches 90%, see [Disk almost full](#disk-almost-full).
 
@@ -266,7 +266,7 @@ Open **Settings**. It has seven tabs. One **Save settings** button at the bottom
 | `BRIGHT_PROJECT_ID` | Optional. A Bright project ID, passed to STAR Harness with the key. |
 | `INFERENCE_URL` | Your model endpoint. Leave empty for OpenAI. |
 | `INFERENCE_TOKEN` | The API key for that endpoint. |
-| `AI_MODEL` | The model to use. Type its name, for example `gpt-6-luna`. A comma-separated list of models moves to the next model when one fails. Left empty, the scan uses STAR Harness's own default model, and EVE's own model calls (co-triage, the Lab AI, and EVE's lookup for SAST validation) use `gpt-6-luna`, unless the **Lab** tab sets `LAB_AI_MODEL`. |
+| `AI_MODEL` | The model to use. Type its name, for example `gpt-6-luna`. A comma-separated list of models moves to the next model when one fails. Left empty, the scan uses STAR Harness's own default model, and EVE's own model calls use `gpt-6-luna`: the SAST validation lookup always, and co-triage and the Lab AI unless the **Lab** tab sets `LAB_AI_MODEL`. |
 | `AI_API_MODE` | Optional. `responses` or `chat` pins the API. Unset, EVE uses Responses and switches a model to Chat Completions when the endpoint serves it only there. |
 | `AI_CYBER_ACCESS_PROGRAM` | Optional. An OpenAI cyber access program for the scan model, for example `daybreak_blue`. Sent only to `api.openai.com`. |
 
@@ -292,7 +292,7 @@ Tokens are never shown on the page again: a saved token reads **(set)**. To chan
 | `BRIGHT_SCM_PLATFORM` | Optional. `github`, `gitlab`, `azure-devops` or `bitbucket`, for a self-hosted server whose name does not show which it is. |
 | `BRIGHT_CI_TIMEOUT_MINUTES` | The run's wall-clock budget. |
 | `FUZZER_DEPTH` | Multiplies how many executions each target gets. Default `1`. |
-| `FUZZER_DOCKER_CACHE_CAP` | The most Docker build cache to keep. Default `20gb`. Before each harness build, and when Docker's disk fills, STAR Harness trims the build cache to this size and keeps the most recently used layers, so the next build of the same project stays fast. Takes a Docker size such as `20gb`, `512mb` or `1.5GiB`, from just above zero up to `1024tb`. `off` turns this trimming off with STAR Harness releases after v0.1.100; v0.1.100 and earlier still trim to `20gb`. Either way, EVE removes unused build cache when the last running scan ends. With Docker Desktop the cache sits on the Docker Desktop VM's disk (Docker Desktop Settings → Resources), so it counts against that disk's size, not your computer's free space. |
+| `FUZZER_DOCKER_CACHE_CAP` | The most Docker build cache to keep. Default `20gb`. Before each harness build, and when Docker's disk fills, STAR Harness trims the build cache to this size and keeps the most recently used layers, so the next build of the same project stays fast. Takes a Docker size such as `20gb`, `512mb` or `1.5GiB`, from just above zero up to `1024tb`. `off` turns this trimming off with STAR Harness releases after v0.1.100; v0.1.100 and earlier still trim to `20gb`. Either way, when the last running scan ends, EVE runs `docker builder prune`, which removes build cache that nothing references any more (on the whole Docker daemon). Clearing the field brings back `20gb`. With Docker Desktop the cache sits on the Docker Desktop VM's disk (Docker Desktop Settings → Resources), so it counts against that disk's size, not your computer's free space. |
 | `RUN_MODE`, `BRIGHT_DEBUG` | Leave as they are unless Bright support asks. |
 
 ![Settings → Runs: FUZZER_DOCKER_CACHE_CAP at its default, 20gb](docs/images/settings-runs.png)
@@ -519,20 +519,20 @@ Delete runs you no longer need from **History** (one at a time, or **Select all*
 
 ### Disk almost full
 
-When a disk in the top bar reaches 90%, a red **Disk almost full** notice opens at the top of the page. It names the disk and its free space, and asks Docker for leftover containers and images from STAR Harness and EVE.
+When a disk chip in the top bar reaches 90%, a red **Disk almost full** notice opens at the top of the page. It names the disk and its free space, and asks Docker for leftover containers and images from STAR Harness (shown as bright-agent) and EVE. **Review and clean up…** appears only when there are leftovers. The Docker Desktop VM's disk is not measured, so it never opens this notice.
 
 ![Disk almost full: the workspace disk is 93% full, and 5 leftover items hold up to 5.3 GB](docs/images/disk-alert.png)
 
-**Review and clean up…** lists exactly what would go, with each item's size and the label or name that marks it as EVE's or STAR Harness's:
+**Review and clean up…** lists exactly what would go, with each item's size and the label or name that marks it as EVE's or STAR Harness's (bright-agent's):
 
-![The cleanup list: two stopped containers and three images, 5.3 GB at most](docs/images/cleanup-list.png)
+![The cleanup list: two stopped containers and three images, 5.3 GB at most; Remove is off because 2 runs are still going](docs/images/cleanup-list.png)
 
 - Only stopped containers and unused images are listed. Running containers, open Labs, the images kept for the Lab (tagged `:preserved-…`), other workspaces' objects, and anything else on Docker are never listed.
 - While a run is going, the list shows but **Remove** stays off: a run may still need its containers. Clean up once the runs end.
 - **Remove N items…** asks once more, then removes them (never with `-f`) and says how much was freed. A later run rebuilds any image it needs.
-- **Dismiss** hides the notice until another disk fills up, or until the disk drops below 90% and fills up again.
+- **Dismiss** hides the notice until the set of full disks changes, a cleanup finishes, or the page is reloaded.
 
-STAR Harness releases after v0.1.100 put a `bright.agent` label on every container and image they create, and a run's own sweep removes only what that run made, so several scans can share one Docker daemon. Objects from v0.1.100 and earlier are still found by their older marks (`bright.agent.role=harness`, `bright-fuzz-…` container names, `bright-fuzz/…` and `bright-harness-local` images).
+STAR Harness releases after v0.1.100 put a `bright.agent` label on every container and image they create, and a run's own sweep removes only what that run made, so several scans can share one Docker daemon. Objects from v0.1.100 and earlier are still found by their older marks (`bright.agent.role=harness` and `bright-agent.run-container` labels, `bright-fuzz-…` container names, `bright-fuzz/…` and `bright-harness-local` images).
 
 ### Uninstall
 
