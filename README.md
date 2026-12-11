@@ -434,6 +434,8 @@ It covers:
 - **Java** (JDK 10 or later): `ObjectInputStream`, XStream, SnakeYAML, Jackson with polymorphic typing, and Spring expressions (SpEL).
 - **Python**: `pickle`, PyYAML and jsonpickle.
 
+A third name, `unsafe-reflection`, is reserved for a trap on reflection lookups. No current trap reports it, so you should not see it yet.
+
 Code that is set up safely, such as an allow-list filter, SnakeYAML's safe constructor, `yaml.safe_load` or SpEL's `SimpleEvaluationContext`, does not trigger it.
 
 Severity works differently for these findings:
