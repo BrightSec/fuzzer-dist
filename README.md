@@ -228,6 +228,15 @@ The left-hand bar has five sections:
 
 Until the Bright license and Inference checks pass, a **Finish setup** checklist shows at the top of every page, and runs cannot start.
 
+The top bar shows how busy this machine is: **CPU**, **RAM** and **Disk** (the disk that holds your runs), plus a **Docker** chip when Docker keeps its data on another local disk. A chip turns amber at 80% and red at 90%. Hover over one, or focus it with the keyboard, for the details.
+
+![The top bar's resource chips: CPU 34%, RAM 58%, Disk 40%](docs/images/resource-bar.png)
+
+- On WSL 2, CPU and RAM are the WSL VM's, not the whole Windows PC's. With your runs inside the distro, the Disk chip is WSL's virtual disk, and a **Windows C:** chip shows the Windows drive that holds that disk's file (it cannot grow once C: is full).
+- With Docker Desktop (macOS, Windows, or Linux with Desktop), Docker's data sits inside the Docker Desktop VM, whose disk EVE cannot measure. There is no Docker chip then; the Disk chip's details give the size of Docker's data instead.
+
+When a disk chip reaches 90%, see [Disk almost full](#disk-almost-full).
+
 Hover over an icon in the left-hand bar to see its name. Below it, **Byte calculator** and **Reference** (sanitizer and error terms) open a side panel. Terms with a **?** in logs and findings link to the same reference.
 
 ---
@@ -257,7 +266,7 @@ Open **Settings**. It has seven tabs. One **Save settings** button at the bottom
 | `BRIGHT_PROJECT_ID` | Optional. A Bright project ID, passed to STAR Harness with the key. |
 | `INFERENCE_URL` | Your model endpoint. Leave empty for OpenAI. |
 | `INFERENCE_TOKEN` | The API key for that endpoint. |
-| `AI_MODEL` | The model to use. Type its name, for example `gpt-6-luna`. A comma-separated list of models moves to the next model when one fails. |
+| `AI_MODEL` | The model to use. Type its name, for example `gpt-6-luna`. A comma-separated list of models moves to the next model when one fails. Left empty, the scan uses STAR Harness's own default model, and EVE's own model calls (co-triage, the Lab AI, and EVE's lookup for SAST validation) use `gpt-6-luna`, unless the **Lab** tab sets `LAB_AI_MODEL`. |
 | `AI_API_MODE` | Optional. `responses` or `chat` pins the API. Unset, EVE uses Responses and switches a model to Chat Completions when the endpoint serves it only there. |
 | `AI_CYBER_ACCESS_PROGRAM` | Optional. An OpenAI cyber access program for the scan model, for example `daybreak_blue`. Sent only to `api.openai.com`. |
 
@@ -283,7 +292,12 @@ Tokens are never shown on the page again: a saved token reads **(set)**. To chan
 | `BRIGHT_SCM_PLATFORM` | Optional. `github`, `gitlab`, `azure-devops` or `bitbucket`, for a self-hosted server whose name does not show which it is. |
 | `BRIGHT_CI_TIMEOUT_MINUTES` | The run's wall-clock budget. |
 | `FUZZER_DEPTH` | Multiplies how many executions each target gets. Default `1`. |
+| `FUZZER_DOCKER_CACHE_CAP` | The most Docker build cache to keep. Default `20gb`. Before each harness build, and when Docker's disk fills, STAR Harness trims the build cache to this size and keeps the most recently used layers, so the next build of the same project stays fast. Takes a Docker size such as `20gb`, `512mb` or `1.5GiB`, from just above zero up to `1024tb`. `off` turns this trimming off with STAR Harness releases after v0.1.100; v0.1.100 and earlier still trim to `20gb`. Either way, EVE removes unused build cache when the last running scan ends. With Docker Desktop the cache sits on the Docker Desktop VM's disk (Docker Desktop Settings → Resources), so it counts against that disk's size, not your computer's free space. |
 | `RUN_MODE`, `BRIGHT_DEBUG` | Leave as they are unless Bright support asks. |
+
+![Settings → Runs: FUZZER_DOCKER_CACHE_CAP at its default, 20gb](docs/images/settings-runs.png)
+
+A value EVE cannot use is not saved: the field turns red, says why, and Save says **Not saved: see the highlighted field.** Nothing from that save is kept, on any tab.
 
 ### Network
 
@@ -503,6 +517,23 @@ Everything lives in the data folder, `~/.bright-workspace` by default:
 
 Delete runs you no longer need from **History** (one at a time, or **Select all** then **Delete selected**). When the last active run ends, EVE also removes the Docker containers, images and volumes that its runs created.
 
+### Disk almost full
+
+When a disk in the top bar reaches 90%, a red **Disk almost full** notice opens at the top of the page. It names the disk and its free space, and asks Docker for leftover containers and images from STAR Harness and EVE.
+
+![Disk almost full: the workspace disk is 93% full, and 5 leftover items hold up to 5.3 GB](docs/images/disk-alert.png)
+
+**Review and clean up…** lists exactly what would go, with each item's size and the label or name that marks it as EVE's or STAR Harness's:
+
+![The cleanup list: two stopped containers and three images, 5.3 GB at most](docs/images/cleanup-list.png)
+
+- Only stopped containers and unused images are listed. Running containers, open Labs, the images kept for the Lab (tagged `:preserved-…`), other workspaces' objects, and anything else on Docker are never listed.
+- While a run is going, the list shows but **Remove** stays off: a run may still need its containers. Clean up once the runs end.
+- **Remove N items…** asks once more, then removes them (never with `-f`) and says how much was freed. A later run rebuilds any image it needs.
+- **Dismiss** hides the notice until another disk fills up, or until the disk drops below 90% and fills up again.
+
+STAR Harness releases after v0.1.100 put a `bright.agent` label on every container and image they create, and a run's own sweep removes only what that run made, so several scans can share one Docker daemon. Objects from v0.1.100 and earlier are still found by their older marks (`bright.agent.role=harness`, `bright-fuzz-…` container names, `bright-fuzz/…` and `bright-harness-local` images).
+
 ### Uninstall
 
 ```sh
@@ -538,7 +569,7 @@ Start with **Settings → Status**. Every line of the System check explains what
 | **Bright license** is red: the key was rejected | Check `BRIGHT_TOKEN`, and `BRIGHT_HOSTNAME` if you are not on `app.brightsec.com`. Personal, organization and project keys all work, but the key needs the `projects:read` scope. |
 | **Inference** is red | The check names the problem: a rejected key (check `INFERENCE_TOKEN`), an unknown model (check `AI_MODEL` against your provider's model list), or a wrong address (check `INFERENCE_URL`). |
 | A run shows **⚠ The model hit a cybersecurity content block** | The model provider refused a request as a cybersecurity risk. Use a model or account allowed to do security work. On OpenAI, set `AI_CYBER_ACCESS_PROGRAM` (and `LAB_ACCESS_PROGRAMS` for the Lab) to the access program your account has. |
-| **Docker** is red or yellow | Make sure the Docker daemon is running and your user can run `docker info` without `sudo`. A yellow line about free space means harness images need more room. Do not run `docker system prune`: it removes other programs' Docker data too. Instead, with no run or Lab open, find harness images you no longer need with `docker image ls` and remove them with `docker image rm`, or move Docker's data folder. The images kept for the Lab are tagged `:preserved-…`; if you remove one, the Lab loads it back from the copy saved in the run's folder, so that Lab takes longer to open. |
+| **Docker** is red or yellow | Make sure the Docker daemon is running and your user can run `docker info` without `sudo`. A yellow line about free space means harness images need more room. Do not run `docker system prune`: it removes other programs' Docker data too. Instead, use **Review and clean up…** in the [Disk almost full](#disk-almost-full) notice, which removes only EVE's and STAR Harness's leftovers. You can also lower `FUZZER_DOCKER_CACHE_CAP` under **Settings → Runs**, find other harness images you no longer need with `docker image ls` and remove them with `docker image rm` (with no run or Lab open), or move Docker's data folder. The images kept for the Lab are tagged `:preserved-…`; if you remove one, the Lab loads it back from the copy saved in the run's folder, so that Lab takes longer to open. |
 | **Tools** is red, or no tools download | EVE could not reach GitHub. Set a proxy under **Settings → Network**, or upload the STAR Harness and EVE builds under **Settings → Tools & updates**. |
 | **Network** is red | A mirror did not answer, or air-gapped mode has no Docker Hub mirror. Check the URL, and `NO_PROXY` if the mirror is internal. |
 | `bright-workspace: command not found` | Add `~/.local/bin` to your `PATH`, or install with `--bin-dir` pointing at a folder already on it. On Windows, open a new WSL terminal after installing. |
