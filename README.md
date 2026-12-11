@@ -474,6 +474,17 @@ Static analysis tools report many results that never happen at runtime. EVE can 
 
 When installed with `--install` or `--install-daemon`, EVE checks for a new release shortly after it starts and then every 10 minutes. It updates itself in place and reconnects to the runs in progress. If a Lab AI is in the middle of a turn, EVE waits for it first. Each run also uses the latest STAR Harness and fuzzer, verified against their checksums. STAR Harness is the agent that picks targets, builds harnesses and triages what the fuzzer finds.
 
+A browser tab that was open during an update shows a notice. You never need a hard refresh: a normal reload always loads the new version.
+
+![The update notice: EVE was updated to v0.57.97, with Reload and Dismiss](docs/images/update-notice.png)
+
+- **Reload** loads the new version. If that would lose something, it asks first: text you typed and have not sent or saved, an upload still in progress, or an open Lab terminal (its shell starts again, and a command running in it stops). **Cancel** keeps everything as it is.
+- **Dismiss** hides the notice until the next update.
+- A tab the browser shows again from its history (Back, or tabs restored after a restart) loads the new version by itself, unless that would lose text you typed; then it shows the notice instead.
+- A tab opened on v0.57.96 or earlier has no notice yet: reload it once.
+
+![Reload with typed text in Settings asks first: "Reload now? Text you typed and have not sent or saved is lost."](docs/images/update-reload-confirm.png)
+
 The versions in use are shown at the top right. **Check for updates** checks right away. To stop automatic updates, turn off **Install EVE updates automatically** under **Settings → Tools & updates**, or start EVE with `WORKSPACE_NO_SELF_UPDATE=1`.
 
 **Settings → Tools & updates** also lists the STAR Harness and EVE builds runs use. Upload a build there to use it instead of the latest release, for example on an air-gapped network.
@@ -580,6 +591,7 @@ Start with **Settings → Status**. Every line of the System check explains what
 | Windows: builds are very slow, or **Disk** warns about a Windows drive | EVE's data is under `/mnt/c` or another Windows drive. Use a folder in the Linux filesystem, such as the default `~/.bright-workspace`. |
 | Windows: <http://localhost:8790> does not open | Check that EVE is running in the WSL terminal. If it is, run `wsl --shutdown` in PowerShell, open the distro and start EVE again. If you changed `localhostForwarding` in `.wslconfig`, set it back to `true`. |
 | The service stops when you log out (Linux) | Lingering is off. Run `sudo loginctl enable-linger $USER`, or install a system service with `sudo "$(command -v bright-workspace)" --install-daemon` (it uses root's data folder; see [Install](#3-install)). |
+| The page still looks like the old version after an update | Press **Reload** on the update notice, or reload the page normally. If it persists, check that nothing between your browser and EVE (a proxy) caches its pages, and compare the version at the top right. |
 | A run ends with no targets | EVE found no functions it could harness. Add **Guidance** that points at the code that parses input, and say how to build it. |
 | Something else | Open **Live log** on the run, or **Settings → Status → EVE log**. **⋯ → Download logs (zip)** collects every log of a run for Bright support. With the user service: `journalctl --user -u bright-workspace`; with the `sudo` system service: `sudo journalctl -u bright-workspace` (on macOS, `~/.bright-workspace/launchd.log`). |
 
