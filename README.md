@@ -440,20 +440,24 @@ Severity works differently for these findings:
 
 | Severity | When |
 | --- | --- |
-| **Critical** | Only when triage rated the finding High, EVE replayed it in a fresh container, the trap fired again, and a check of the harness code found nothing that could set off the trap by itself. |
+| **Critical** | Only when triage rated the finding High or above, EVE replayed it in a fresh container, the trap fired again with that container's own proof, and a check of the harness code found nothing that could set off the trap by itself. |
 | **High** | The most these findings get otherwise. |
-| **Medium**, marked for human review | The finding's name starts with **honeypot-unverified**: EVE could not confirm the trap's report, or the harness code reaches into the trap. Check it yourself before you act on it. |
+| **Medium** at most, marked for human review | The finding's name starts with **honeypot-unverified**: EVE could not confirm the trap's report, or the harness code reaches into the trap. Check it yourself before you act on it. |
 
 The **Triage guard** line in the finding's details says which of these applied.
 
-In the finding, **Harness output** shows a line like `BRIGHT-HONEYPOT: java/deserialize reached via org.yaml.snakeyaml.constructor.Constructor.getClassForName`, and for Java a `Picked up JAVA_TOOL_OPTIONS: ...` line, which is how the trap is attached to the JVM. Every **Reproduce** command starts with `[ -r /opt/bright-honeypot/env ] && . /opt/bright-honeypot/env;`, which turns the Java trap on in that container (the Python trap is always on), and the Lab replays the finding with the same start. Keep it when you replay a finding yourself, or the trap is not there to fire.
+The finding proves that the input picks which type gets created, which is what deserialization and expression-injection attacks need. Its impact shows as `logic-bypass`, not code execution, unless the evidence shows execution.
+
+In the finding, **Harness output** shows a line like `BRIGHT-HONEYPOT: java/deserialize reached via org.yaml.snakeyaml.Yaml.load`, which names the library call your code made. Under it, a `BRIGHT-HONEYPOT-PROOF: (checked by bright-agent)` line means EVE tied the line to its own trap in that container. A replay in the Lab or your own shell prints no proof line, and that is normal.
+
+In every **Reproduce** command, the harness command after `sh -c` starts with `[ -r /opt/bright-honeypot/env ] && . /opt/bright-honeypot/env;`. This turns the Java trap on in the harness container (the Python trap needs no prefix), and the Lab replays the finding with the same start. Keep it when you replay a Java finding yourself, or the Java trap is not there to fire. When you replay a Java finding (the Reproduce command or the Lab), the JVM first prints `Picked up JAVA_TOOL_OPTIONS: ...`. That is how the trap is attached to the JVM and is expected.
 
 Known limits:
 
-- A JDK older than 10 gets no Java trap. The harness still runs; it just cannot find these issues.
+- An image with a JDK older than 10, or with only a JRE (no `javac`), gets no Java trap. The harness still runs; it just cannot find these issues.
 - On Python older than 3.8, `pickle` is not covered.
-- Classes loaded through Spring Boot's executable-jar loader or a servlet container's loader (Tomcat, Jetty and similar) are not covered.
-- .NET, PHP, and Java libraries such as Kryo, Hessian, `XMLDecoder`, MVEL, JEXL and FreeMarker are not covered yet.
+- Classes resolved through any class loader other than the application class path are not covered: Spring Boot's executable-jar loader, a servlet container's loader (Tomcat, Jetty and similar), or a plugin or custom class loader the code hands to the deserializer.
+- .NET, PHP, and Java libraries such as Kryo, Hessian, `XMLDecoder`, OGNL, Jakarta EL, MVEL, JEXL and FreeMarker are not covered yet.
 
 ### The Lab
 
