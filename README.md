@@ -427,7 +427,7 @@ A finding that no replay reproduced shows **confirmed not reproduced** and a cor
 
 ### Deserialization and expression-injection findings
 
-Some code lets its input choose which class or module to load: a deserializer that accepts any type, or an expression language that can look up any class. EVE catches this with a built-in trap (a honeypot) that every harness image gets, whatever your code is. When the input makes the code ask for a class or module that does not exist anywhere, the trap answers, and the harness stops with a fault. The finding is named after what was reached, such as `unsafe-deserialization in Yaml.load` or `expression-injection in StandardTypeLocator.findType`, and carries the **CRASH** label.
+Some code lets its input choose which class or module to load: a deserializer that accepts any type, or an expression language that can look up any class. EVE catches this with a built-in trap (a honeypot) that every harness image gets, whatever your code is. When the input makes the code ask for a class or module that does not exist anywhere, the trap answers, and the harness stops with a fault. The finding is named after the kind of issue and the function EVE fuzzed, such as `unsafe-deserialization in Yaml.load`, and carries the **CRASH** label. **Harness output** shows which library call was reached.
 
 It covers:
 
@@ -440,17 +440,18 @@ Severity works differently for these findings:
 
 | Severity | When |
 | --- | --- |
-| **Critical** | Only after EVE replayed the finding in a fresh container, the trap fired again, and a check of the harness code found nothing that could set off the trap by itself. |
+| **Critical** | Only when triage rated the finding High, EVE replayed it in a fresh container, the trap fired again, and a check of the harness code found nothing that could set off the trap by itself. |
 | **High** | The most these findings get otherwise. |
-| **Medium**, marked for human review | The finding is **honeypot-unverified**: EVE could not confirm the trap's report, or the harness code reaches into the trap. Check it yourself before you act on it. |
+| **Medium**, marked for human review | The finding's name starts with **honeypot-unverified**: EVE could not confirm the trap's report, or the harness code reaches into the trap. Check it yourself before you act on it. |
 
 The **Triage guard** line in the finding's details says which of these applied.
 
-In the finding, **Harness output** shows a line like `BRIGHT-HONEYPOT: java/deserialize reached via org.yaml.snakeyaml.constructor.Constructor.getClassForName`, and for Java a `Picked up JAVA_TOOL_OPTIONS: ...` line, which is how the trap is attached to the JVM. Every **Reproduce** command starts with `[ -r /opt/bright-honeypot/env ] && . /opt/bright-honeypot/env;`, which turns the trap on in that container, and the Lab replays the finding with the same start. Keep it when you replay a finding yourself, or the trap is not there to fire.
+In the finding, **Harness output** shows a line like `BRIGHT-HONEYPOT: java/deserialize reached via org.yaml.snakeyaml.constructor.Constructor.getClassForName`, and for Java a `Picked up JAVA_TOOL_OPTIONS: ...` line, which is how the trap is attached to the JVM. Every **Reproduce** command starts with `[ -r /opt/bright-honeypot/env ] && . /opt/bright-honeypot/env;`, which turns the Java trap on in that container (the Python trap is always on), and the Lab replays the finding with the same start. Keep it when you replay a finding yourself, or the trap is not there to fire.
 
 Known limits:
 
 - A JDK older than 10 gets no Java trap. The harness still runs; it just cannot find these issues.
+- On Python older than 3.8, `pickle` is not covered.
 - Classes loaded through Spring Boot's executable-jar loader or a servlet container's loader (Tomcat, Jetty and similar) are not covered.
 - .NET, PHP, and Java libraries such as Kryo, Hessian, `XMLDecoder`, MVEL, JEXL and FreeMarker are not covered yet.
 
