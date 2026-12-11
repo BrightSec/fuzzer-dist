@@ -33,7 +33,7 @@ About five minutes of setup. After that, a run goes on by itself.
 
 1. **Install.** Download the workspace for your system, check it, and run `./workspace-<os>-<arch> --install`, then `bright-workspace`. On Windows, start Docker Desktop and run the one-line installer in PowerShell. See [Download](#2-download) and [Install](#3-install).
 2. **Open EVE** at <http://127.0.0.1:8790> (on Windows, <http://localhost:8790>). Until the Bright license and Inference checks pass, a **Finish setup** checklist shows at the top of every page, and runs cannot start. **Fix in Settings** takes you to the field to fill in, under **Settings → Bright & AI**.
-3. **Add your keys.** Paste a Bright API key into `BRIGHT_TOKEN`. A personal, organization or project key works, as long as it has the `projects:read` scope. Add your model: `INFERENCE_TOKEN` and `AI_MODEL`, and `INFERENCE_URL` unless you use OpenAI. Press **Save settings**.
+3. **Add your keys.** Paste a Bright API key into `BRIGHT_TOKEN`. A personal, organization or project key works, as long as it has the `projects:read` scope. Add your model: `INFERENCE_TOKEN` and `AI_MODEL` (type the model's name, for example `gpt-6-luna`), and `INFERENCE_URL` unless you use OpenAI. Press **Save settings**.
 
    ![Settings → Bright & AI the first time EVE opens: nothing set yet](docs/images/settings-first-open.png)
 
@@ -257,7 +257,7 @@ Open **Settings**. It has seven tabs. One **Save settings** button at the bottom
 | `BRIGHT_PROJECT_ID` | Optional. A Bright project ID, passed to STAR Harness with the key. |
 | `INFERENCE_URL` | Your model endpoint. Leave empty for OpenAI. |
 | `INFERENCE_TOKEN` | The API key for that endpoint. |
-| `AI_MODEL` | The model to use, for example `gpt-5.4`. A comma-separated list (`gpt-5.4-mini,gpt-5.4`) moves to the next model when one fails. |
+| `AI_MODEL` | The model to use. Type its name, for example `gpt-6-luna`. A comma-separated list of models moves to the next model when one fails. |
 | `AI_API_MODE` | Optional. `responses` or `chat` pins the API. Unset, EVE uses Responses and switches a model to Chat Completions when the endpoint serves it only there. |
 | `AI_CYBER_ACCESS_PROGRAM` | Optional. An OpenAI cyber access program for the scan model, for example `daybreak_blue`. Sent only to `api.openai.com`. |
 
@@ -503,15 +503,6 @@ Everything lives in the data folder, `~/.bright-workspace` by default:
 
 Delete runs you no longer need from **History** (one at a time, or **Select all** then **Delete selected**). When the last active run ends, EVE also removes the Docker containers, images and volumes that its runs created.
 
-### Docker cleanup
-
-*Pending the next STAR Harness release (after v0.1.100):* each run removes only the Docker containers and images it created, found by their labels, and never touches other Docker work on the same daemon. Two variables control this. They are passed to STAR Harness; a line you add to `.env` by hand is kept and passed to every run.
-
-| Variable | What it does |
-| --- | --- |
-| `BRIGHT_SHARED_DOCKER` | EVE sets it to `1` for every run: several scans share one Docker daemon, and each finding's harness image is kept for the Lab. Docker cleanup does not depend on it: whether or not it is set, every sweep removes only the containers and images this run created (found by its `bright.agent.run` label). |
-| `FUZZER_DOCKER_CACHE_CAP` | Opt-in BuildKit cache cap (a Docker size, such as `20gb`). The build cache records no owner, so by default it is never pruned (pruning would drop other builds' cache) and is left to Docker's own builder garbage collection (`builder.gc` in `daemon.json`). When set, the cache is trimmed to this size, most recently used kept, before each harness build and when Docker's disk fills mid-run. On a full disk, fuzzing also removes this run's own dangling images and retries the target once. *Pending:* once the EVE setting for it ships, EVE passes `FUZZER_DOCKER_CACHE_CAP=20gb` by default. |
-
 ### Uninstall
 
 ```sh
@@ -547,7 +538,7 @@ Start with **Settings → Status**. Every line of the System check explains what
 | **Bright license** is red: the key was rejected | Check `BRIGHT_TOKEN`, and `BRIGHT_HOSTNAME` if you are not on `app.brightsec.com`. Personal, organization and project keys all work, but the key needs the `projects:read` scope. |
 | **Inference** is red | The check names the problem: a rejected key (check `INFERENCE_TOKEN`), an unknown model (check `AI_MODEL` against your provider's model list), or a wrong address (check `INFERENCE_URL`). |
 | A run shows **⚠ The model hit a cybersecurity content block** | The model provider refused a request as a cybersecurity risk. Use a model or account allowed to do security work. On OpenAI, set `AI_CYBER_ACCESS_PROGRAM` (and `LAB_ACCESS_PROGRAMS` for the Lab) to the access program your account has. |
-| **Docker** is red or yellow | Make sure the Docker daemon is running and your user can run `docker info` without `sudo`. A yellow line about free space means harness images need more room. Do not run `docker system prune`: it removes other programs' Docker data too. *(Pending U3: the resource bar's **Review and clean up…** will do this for you.)* For now, with no run or Lab open, remove only EVE's leftovers: `docker container prune --filter label=bright.agent=container`, then `docker image prune -a --filter label=bright.agent=image` (this also removes harness images kept for the Lab). These labels come with the next STAR Harness release (after v0.1.100); objects from earlier runs carry none, so remove those by hand with `docker image ls` and `docker image rm`. Or move Docker's data folder. See [Docker cleanup](#docker-cleanup). |
+| **Docker** is red or yellow | Make sure the Docker daemon is running and your user can run `docker info` without `sudo`. A yellow line about free space means harness images need more room. Do not run `docker system prune`: it removes other programs' Docker data too. Instead, with no run or Lab open, find harness images you no longer need with `docker image ls` and remove them with `docker image rm` (this also removes images kept for the Lab), or move Docker's data folder. |
 | **Tools** is red, or no tools download | EVE could not reach GitHub. Set a proxy under **Settings → Network**, or upload the STAR Harness and EVE builds under **Settings → Tools & updates**. |
 | **Network** is red | A mirror did not answer, or air-gapped mode has no Docker Hub mirror. Check the URL, and `NO_PROXY` if the mirror is internal. |
 | `bright-workspace: command not found` | Add `~/.local/bin` to your `PATH`, or install with `--bin-dir` pointing at a folder already on it. On Windows, open a new WSL terminal after installing. |
