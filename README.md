@@ -40,7 +40,7 @@ About five minutes of setup. After that, a run goes on by itself.
 4. **Check the system.** Saving runs the **System check** on the **Status** tab. Green means ready. Yellow is a warning that says what to do; runs still start. Red blocks runs until you fix it.
 5. **Start a run.** Open **Runs** and drop a source archive (`.zip`, `.tar`, `.tar.gz` or `.tgz`) on the upload box, or paste a repository link. In **New run**, the defaults are fine: Reasoning effort High, no Guidance. **Fix findings** is on by default. On a repository-link run it opens a pull request with the fixes; turn it off to only report. Press **Start run**.
 6. **Follow it.** The run appears as a tile under **In progress**. Click it for the full card: which function EVE is fuzzing, the findings so far, time and tokens. **Live log** shows the detail.
-7. **Read your first finding.** A finished run moves to **History**. Open the most severe finding. Its **Story** tells the attack in six panels, from the way in to the proof, and the **Attack path** below shows how the fuzzer got there. See [Read a finding](#read-a-finding).
+7. **Read your first finding.** A finished run moves to **History**. Open the most severe finding. Its **Summary** tells the attack in six panels, from the entry to the proof, and the **Attack path** below shows how the fuzzer got there. See [Read a finding](#read-a-finding).
 8. **Know the labels.** The last step of the attack path names what caught the bug: **CRASH**, **MISMATCH**, **ESCAPE**, **RESOURCE** or **INVARIANT**. A coral **Not reproduced** means a replay did not trigger it again. See [Labels](#labels).
 
 Next: **Open in Lab** gives you a shell with the input at `/payload` and `/repro.sh`, and a Lab AI that works the finding with you. To check your static-analysis results, start a run with a SARIF file ([step 8](#8-validate-sast-results-optional)).
@@ -81,7 +81,7 @@ You need:
 - **Network access** to GitHub (tool downloads and updates), your Bright host, and your model endpoint. Behind a proxy or on an air-gapped network, see [Network](#network).
 
 > [!NOTE]
-> **What leaves your machine.** EVE runs locally, and results stay on disk. The code it analyzes is sent to the model endpoint you configure. A run started from a repository link with fixes turned on also opens a pull request on that repository, on GitHub, GitLab, Azure DevOps or Bitbucket.
+> **What leaves your machine.** EVE runs locally, and results and findings stay on disk. The code it analyzes is sent to the model endpoint you configure (`INFERENCE_URL`, default `api.openai.com`). A run started from a repository link with fixes turned on also opens a pull request on that repository, on GitHub, GitLab, Azure DevOps or Bitbucket.
 
 ---
 
@@ -253,7 +253,7 @@ Open **Settings**. It has seven tabs. One **Save settings** button at the bottom
 | **Network** | Proxy, Docker and package mirrors, air-gapped mode. |
 | **Lab** | An optional separate model for the Lab and co-triage, and OpenAI account headers. |
 | **Remote access** | Bind address, access token and HTTPS. |
-| **Tools & updates** | Which STAR Harness (the agent that picks targets, builds harnesses and triages what the fuzzer finds) and EVE builds runs use, custom builds, and automatic updates. |
+| **Tools & updates** | Which bright-agent (the agent that picks targets, builds harnesses and triages what the fuzzer finds) and EVE builds runs use, custom builds, and automatic updates. |
 
 ![Settings → Bright & AI with a key saved and the model set](docs/images/settings-bright-ai.png)
 
@@ -263,10 +263,10 @@ Open **Settings**. It has seven tabs. One **Save settings** button at the bottom
 | --- | --- |
 | `BRIGHT_TOKEN` | Your Bright API key. **Required.** A personal, organization or project key, with the `projects:read` scope. |
 | `BRIGHT_HOSTNAME` | Leave empty for `app.brightsec.com`. Set it only for a dedicated or self-hosted Bright. |
-| `BRIGHT_PROJECT_ID` | Optional. A Bright project ID, passed to STAR Harness with the key. |
+| `BRIGHT_PROJECT_ID` | Optional. A Bright project ID, passed to bright-agent with the key. |
 | `INFERENCE_URL` | Your model endpoint. Leave empty for OpenAI. |
 | `INFERENCE_TOKEN` | The API key for that endpoint. |
-| `AI_MODEL` | The model to use. Type its name, for example `gpt-6-luna`. A comma-separated list of models moves to the next model when one fails. Left empty, the scan uses STAR Harness's own default model, and EVE's own model calls use `gpt-6-luna`: the SAST validation lookup always, and co-triage and the Lab AI unless the **Lab** tab sets `LAB_AI_MODEL`. |
+| `AI_MODEL` | The model to use. Type its name, for example `gpt-6-luna`. A comma-separated list of models moves to the next model when one fails. Left empty, the scan uses bright-agent's own default model, and EVE's own model calls use `gpt-6-luna`: the SAST validation lookup always, and co-triage and the Lab AI unless the **Lab** tab sets `LAB_AI_MODEL`. |
 | `AI_API_MODE` | Optional. `responses` or `chat` pins the API. Unset, EVE uses Responses and switches a model to Chat Completions when the endpoint serves it only there. |
 | `AI_CYBER_ACCESS_PROGRAM` | Optional. An OpenAI cyber access program for the scan model, for example `daybreak_blue`. Sent only to `api.openai.com`. |
 
@@ -292,7 +292,7 @@ Tokens are never shown on the page again: a saved token reads **(set)**. To chan
 | `BRIGHT_SCM_PLATFORM` | Optional. `github`, `gitlab`, `azure-devops` or `bitbucket`, for a self-hosted server whose name does not show which it is. |
 | `BRIGHT_CI_TIMEOUT_MINUTES` | The run's wall-clock budget. |
 | `FUZZER_DEPTH` | Multiplies how many executions each target gets. Default `1`. |
-| `FUZZER_DOCKER_CACHE_CAP` | The most Docker build cache to keep. Default `20gb`. Before each harness build, and when Docker's disk fills, STAR Harness trims the build cache to this size and keeps the most recently used layers, so the next build of the same project stays fast. Takes a Docker size with a unit, such as `20gb`, `512mb` or `1.5GiB`, from `100mb` up to `1024tb`. A bare number such as `20` is refused. `off` turns this trimming off with STAR Harness releases after v0.1.100; v0.1.100 and earlier still trim to `20gb`. Either way, when the last running scan ends, EVE runs `docker builder prune`, which removes build cache that nothing references any more (on the whole Docker daemon). Clearing the field brings back `20gb`. With Docker Desktop the cache sits on the Docker Desktop VM's disk (Docker Desktop Settings → Resources), so it counts against that disk's size, not your computer's free space. |
+| `FUZZER_DOCKER_CACHE_CAP` | The most Docker build cache to keep. Default `20gb`. Before each harness build, and when Docker's disk fills, bright-agent trims the build cache to this size and keeps the most recently used layers, so the next build of the same project stays fast. Takes a Docker size with a unit, such as `20gb`, `512mb` or `1.5GiB`, from `100mb` up to `1024tb`. A bare number such as `20` is refused. `off` turns this trimming off with bright-agent releases after v0.1.100; v0.1.100 and earlier still trim to `20gb`. Either way, when the last running scan ends, EVE runs `docker builder prune`, which removes build cache that nothing references any more (on the whole Docker daemon). Clearing the field brings back `20gb`. With Docker Desktop the cache sits on the Docker Desktop VM's disk (Docker Desktop Settings → Resources), so it counts against that disk's size, not your computer's free space. |
 | `RUN_MODE`, `BRIGHT_DEBUG` | Leave as they are unless Bright support asks. |
 
 ![Settings → Runs: FUZZER_DOCKER_CACHE_CAP at its default, 20gb](docs/images/settings-runs.png)
@@ -305,16 +305,16 @@ All optional. Blank means direct internet access.
 
 ![Settings → Network with a proxy and Artifactory mirrors filled in](docs/images/network.png)
 
-- `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY`: a proxy for EVE, git, STAR Harness, harness builds and the license check.
-- `BRIGHT_REGISTRY_MIRRORS`: Docker registry mirrors, for example `acme.jfrog.io/dockerhub` for Docker Hub. Log in once with `docker login`.
-- Package mirrors for harness builds: `PIP_INDEX_URL`, `NPM_CONFIG_REGISTRY`, `GOPROXY`, `MAVEN_MIRROR_URL`, `CARGO_MIRROR_URL`, `RUBYGEMS_MIRROR_URL`, `NUGET_MIRROR_URL`, `DEBIAN_MIRROR_URL`, `UBUNTU_MIRROR_URL`, `ALPINE_MIRROR_URL`. Each field shows an example.
-- `BRIGHT_AIR_GAPPED`: no internet on this network. EVE never tries GitHub, so upload the STAR Harness and EVE builds under **Tools & updates**, and harness builds use only the mirrors above.
+- `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY`: a proxy for EVE, git, bright-agent, harness builds and the license check. `NO_PROXY` is a comma-separated list of hosts reached directly, such as `localhost,.corp.example,jfrog.corp.example`.
+- `BRIGHT_REGISTRY_MIRRORS`: Docker registry mirrors, comma-separated. A bare mirror stands in for Docker Hub; `registry=mirror` maps another registry. For example, `acme.jfrog.io/dockerhub,mcr.microsoft.com=acme.jfrog.io/mcr` pulls `node:24` as `acme.jfrog.io/dockerhub/library/node:24` and `mcr.microsoft.com/...` images through `acme.jfrog.io/mcr`. Log in once with `docker login`.
+- Package mirrors for harness builds: `PIP_INDEX_URL`, `NPM_CONFIG_REGISTRY`, `GOPROXY`, `MAVEN_MIRROR_URL`, `CARGO_MIRROR_URL`, `RUBYGEMS_MIRROR_URL`, `NUGET_MIRROR_URL`, `DEBIAN_MIRROR_URL`, `UBUNTU_MIRROR_URL`, `ALPINE_MIRROR_URL`. Each field shows an example. `PIP_INDEX_URL` is also used by uv; `NPM_CONFIG_REGISTRY` by npm, yarn, pnpm and bun; `MAVEN_MIRROR_URL` by Maven and Gradle; `CARGO_MIRROR_URL` takes a sparse index; `NUGET_MIRROR_URL` a v3 feed. `DEBIAN_MIRROR_URL` replaces `deb.debian.org` and `security.debian.org`, `UBUNTU_MIRROR_URL` replaces `archive`, `security` and `ports.ubuntu.com`, and `ALPINE_MIRROR_URL` replaces the Alpine package CDN, in harness images.
+- `BRIGHT_AIR_GAPPED`: no internet on this network. EVE never tries GitHub, so upload the bright-agent and EVE builds under **Tools & updates**, and harness builds use only the mirrors above.
 
 When any of these is set, the System check adds a **Network** line that tries each mirror.
 
 ### Lab
 
-All optional; blank means the Lab uses the scan settings. `LAB_INFERENCE_URL`, `LAB_INFERENCE_TOKEN` and `LAB_AI_MODEL` pick a different model for Lab and co-triage work. `LAB_ACCESS_PROGRAMS`, `OPENAI_ORG` and `OPENAI_PROJECT` are OpenAI account settings for that model. `LAB_CONTEXT_WINDOW` sets when a long Lab conversation is compacted.
+All optional; blank means the Lab uses the scan settings. `LAB_INFERENCE_URL`, `LAB_INFERENCE_TOKEN` and `LAB_AI_MODEL` pick a different model for Lab and co-triage work. `LAB_ACCESS_PROGRAMS`, `OPENAI_ORG` and `OPENAI_PROJECT` are OpenAI account settings for that model. `LAB_CONTEXT_WINDOW` sets when a long Lab conversation is compacted (default 128000 tokens). `LAB_ACCESS_PROGRAMS` takes a program name such as `daybreak_blue` or a JSON object, sent as `access_programs`. `OPENAI_ORG` and `OPENAI_PROJECT` are sent as the `OpenAI-Organization` and `OpenAI-Project` headers, and are needed only with an organization or user key, not a project key.
 
 ### The System check
 
@@ -341,7 +341,7 @@ Below the check, **EVE log** shows what EVE itself is doing: startup, tool and u
 
    - **Name**: how the run appears in the list. You can rename a run at any time, even while it runs.
    - **Fix findings**: when on, EVE also writes a fix for each finding and checks that the fix holds. When off, it only reports.
-   - **Reasoning effort**: how hard the scan model thinks. Model default, Low, Medium, High (the default), XHigh or Max. Higher thinks longer and costs more. A level the model lacks runs at the nearest one it has. Change the default under **Settings → Runs**.
+   - **Reasoning effort**: how hard the scan model thinks (`AI_REASONING_EFFORT`). Model default, Low, Medium, High (the default), XHigh or Max. Higher thinks longer and costs more. **Model default** uses `AI_REASONING_EFFORT` from `.env` when set, otherwise medium on OpenAI reasoning models and the model's own default on Claude. A level the model lacks runs at the nearest one it has. Change the default under **Settings → Runs**.
    - **Guidance** (optional): plain-language hints for this run, such as *"focus on the packet parsers in `src/net/`, skip the CLI, build with `./configure --disable-gui`"*. It is saved as `BRIGHT_STAR.md` for the run.
    - **SAST validation** (optional): attach a SARIF file from your static-analysis tool. See [step 8](#8-validate-sast-results-optional).
 
@@ -365,7 +365,7 @@ Click a tile to open the full card. It shows how many targets EVE picked and how
 
 - **Live log** shows the run's detailed log as it happens.
 - **Stop** ends the run.
-- The **⋯** menu has **Rename**, **Download logs (zip)** (every log of the run, to send to Bright support), **Open report**, **Fixes (patch)** when fixes were on, **Restart run**, and, while they apply, **Skip target** (stop fuzzing this function only) and **Skip fixes** (end the fix stage, keep the fixes already validated).
+- The **⋯** menu has **Rename**, **Download logs** (every log of the run as one zip, to send to Bright support), **Open report**, **Fixes (patch)** when fixes were on, **Restart run**, and, while they apply, **Skip target** (stop fuzzing this function only) and **Skip fixes** (end the fix stage, keep the fixes already validated).
 
 ### When it finishes
 
@@ -376,26 +376,26 @@ A finished run moves to **History**:
 Each finding shows its severity, a name that says what it is and where (`Path traversal in FileService.getFile`), and the source file. Security findings come first.
 
 - **Robustness**: real bugs EVE found that triage judged not to be security issues, for example no trust boundary is crossed, the code is not reachable from untrusted input, or its caller recovers. The finding says why. **Move to Robustness…** puts a finding there by hand.
-- False positives and harness defects (faults in the test harness EVE built, not in your code) are not shown in any list, count or report. They stay in the run's files and logs (**⋯ → Download logs (zip)**), so Bright support can still look at them.
+- False positives and harness defects (faults in the test harness EVE built, not in your code) are not shown in any list, count or report. They stay in the run's files and logs (**⋯ → Download logs**), so Bright support can still look at them.
 
 The report (**⋯ → Open report**) has filters for **All**, **Open**, **Fixed** and **Robustness**. It can be copied, downloaded as Markdown, or printed.
 
 ### Read a finding
 
-Click a finding to open it. At the top, **Open in Lab**, **Move to Robustness…** and **Delete**. Then the **Story**: the attack in six panels.
+Click a finding to open it. At the top, **Open in Lab**, **Move to Robustness…** and **Delete**. Then the **Summary**: the attack in six panels.
 
-![A finding's Story: way in, what is sent, where it goes, what breaks, impact and proof](docs/images/finding.png)
+![A finding's Summary: entry, input, target, fault, impact and proof](docs/images/finding.png)
 
 | Panel | What it says |
 | --- | --- |
-| **1 Way in** | The entry point, such as an HTTP route. |
-| **2 What I send** | The exact input the fuzzer sent. |
-| **3 Where it goes** | The function that received it, and the file and line. |
-| **4 What breaks** | The fault: a sanitizer error with the frame where it happened, or the expected and actual values. |
+| **1 Entry** | The entry point, such as an HTTP route. |
+| **2 Input** | The exact input the fuzzer sent. |
+| **3 Target** | The function that received it, and the file and line. |
+| **4 Fault** | The fault: a sanitizer error with the frame where it happened, or the expected and actual values. |
 | **5 Impact** | What an attacker gains, in one sentence. |
 | **6 Proof** | The replay command, and the execution where the fuzzer found it. |
 
-A panel with no data says **Not in this finding** and what is missing; EVE never guesses. Under the panels, chips name the target function, what found it (**found by**), the severity, and how it was **confirmed**:
+A panel with no data says **none**; EVE never guesses. Under the panels, chips name the target function, what found it (**found by**), the severity, and how it was **confirmed**:
 
 | Confirmed | Meaning |
 | --- | --- |
@@ -405,17 +405,17 @@ A panel with no data says **Not in this finding** and what is missing; EVE never
 | **not reproduced** | A replay did not trigger it again. The Proof panel says so in coral: treat the finding as unproven. |
 | **not recorded** | Nothing was recorded about a replay. |
 
-The legend under the chips says where each panel's facts come from: **fuzzer** = measured, **bright-agent** = triage, **EVE** = derived from the other two. Hover over a panel title to see its sources.
+Hover over a panel title to see where its facts come from: **fuzzer** (measured), **bright-agent** (triage) or **EVE** (derived from the other two).
 
-On a narrow screen (below 480 px) **Way in**, **Impact** and **Proof** fold to one line; tap the arrow to open them.
+On a narrow screen (below 480 px) **Entry**, **Impact** and **Proof** fold to one line; tap the arrow to open them.
 
-<img src="docs/images/finding-narrow.png" alt="The same Story on a phone-width screen, with three panels folded" width="360">
+<img src="docs/images/finding-narrow.png" alt="The same Summary on a phone-width screen, with three panels folded" width="360">
 
-Below the Story come any edits and attachments from the Lab, the details (Impact, Outcome, Target, Found after, Resource usage), and the **Attack path**:
+Below the Summary come any edits and attachments from the Lab, the details (Impact, Outcome, Target, Found after, Resource usage), and the **Attack path**:
 
 ![The attack path: from the function's entry through each discovery to the fault, with the fault step ringed](docs/images/attack-path.png)
 
-The attack path is how the fuzzer reached the input that broke the code. It starts at the function's entry with its seed. Each rise is a discovery that reached new code, labelled with the mutation that did it. A flat stretch marked **stuck** is the search trying without getting further. A thin curve ending in ✕ is a dead end. The last point is the fault. Click a Story panel to light up its steps on the path, or click a step to light up its panel. **Show steps** lists every step as text.
+The attack path is how the fuzzer reached the input that broke the code. It starts at the function's entry with its seed. Each rise is a discovery that reached new code, labelled with the mutation that did it. A flat stretch marked **stuck** is the search trying without getting further. A thin curve ending in ✕ is a dead end. The last point is the fault. Click a Summary panel to light up its steps on the path, or click a step to light up its panel. **Show steps** lists every step as text.
 
 After the attack path come the **Assessment**, **Reachable from**, **Attacker controls**, **Exploitability**, **Reproduce** (the exact input as a copy-paste command), the payload bytes and the harness output.
 
@@ -441,9 +441,9 @@ The fault at the end of the attack path is labelled with what caught the bug:
 | Label | Meaning |
 | --- | --- |
 | **CRASH** | The program faulted: a sanitizer report (such as a heap buffer overflow or use-after-free), a signal, a panic or an uncaught exception. |
-| **MISMATCH** | A differential check: two sides that should agree gave different results for the same input. **What breaks** shows the expected value next to the actual one. |
+| **MISMATCH** | A differential check: two sides that should agree gave different results for the same input. **Fault** shows the expected value next to the actual one. |
 | **ESCAPE** | The input made the code act outside its boundary, such as opening a file outside the allowed folder. Path traversal, SSRF, XXE and command-injection findings get this label too, unless they were dropped or are harness artifacts. |
-| **RESOURCE** | The input hit a memory or CPU limit (**Memory limit exceeded**, **CPU limit exceeded**), or made the code hang. **What breaks** shows the usage. |
+| **RESOURCE** | The input hit a memory or CPU limit (**Memory limit exceeded**, **CPU limit exceeded**), or made the code hang. **Fault** shows the usage. |
 | **INVARIANT** | A rule the code must always keep was broken, such as a token without a valid signature being accepted. |
 
 A finding that fits none of these shows its raw outcome in capitals, or **FAULT** when no outcome was recorded.
@@ -490,9 +490,9 @@ Known limits:
 
 ### The Lab
 
-**Open in Lab** rebuilds the finding's harness in a throwaway Docker container and opens a shell on the **Lab** tab, with the input at `/payload` and `/repro.sh` to replay it. Beside the shell, the **Lab AI** works the finding with you in the same shell. You can set how hard it thinks. It can attach files to the finding, such as a proof of concept or inputs, and it can propose edits to the finding (severity, name, impact, attacker controls, exploitability, assessment). You approve or reject each edit, and **Revert** undoes one later. Labs survive an EVE restart or update.
+**Open in Lab** rebuilds the finding's harness in a throwaway Docker container and opens a shell on the **Lab** tab, with the input at `/payload` and `/repro.sh` to replay it. Beside the shell, the **Lab AI** works the finding with you in the same shell. You can set how hard it thinks: Low, Medium, High or Off, as in the New run dialog. It can attach files to the finding, such as a proof of concept or inputs, and it can propose edits to the finding (severity, name, impact, attacker controls, exploitability, assessment). You approve or reject each edit, and **Revert** undoes one later. Labs survive an EVE restart or update.
 
-**Move to Robustness…** lists a finding under Robustness with your reason, and **Delete** removes it. Both are recorded on the finding.
+**Move to Robustness…** lists a finding under Robustness with your reason (the Lab AI is told, and you can revert it from the finding), and **Delete** removes it. Both are recorded on the finding.
 
 ---
 
@@ -521,7 +521,7 @@ Static analysis tools report many results that never happen at runtime. EVE can 
 
 ### Updates
 
-When installed with `--install` or `--install-daemon`, EVE checks for a new release shortly after it starts and then every 10 minutes. It updates itself in place and reconnects to the runs in progress. If a Lab AI is in the middle of a turn, EVE waits for it first. Each run also uses the latest STAR Harness and fuzzer, verified against their checksums. STAR Harness is the agent that picks targets, builds harnesses and triages what the fuzzer finds.
+When installed with `--install` or `--install-daemon`, EVE checks for a new release shortly after it starts and then every 10 minutes. It updates itself in place and reconnects to the runs in progress. If a Lab AI is in the middle of a turn, EVE waits for it first. Each run also uses the latest bright-agent and fuzzer, verified against their checksums. bright-agent is the agent that picks targets, builds harnesses and triages what the fuzzer finds.
 
 A browser tab that was open during an update shows a notice. You never need a hard refresh: a normal reload always loads the new version.
 
@@ -536,7 +536,7 @@ A browser tab that was open during an update shows a notice. You never need a ha
 
 The versions in use are shown at the top right. **Check for updates** checks right away. To stop automatic updates, turn off **Install EVE updates automatically** under **Settings → Tools & updates**, or start EVE with `WORKSPACE_NO_SELF_UPDATE=1`.
 
-**Settings → Tools & updates** also lists the STAR Harness and EVE builds runs use. Upload a build there to use it instead of the latest release, for example on an air-gapped network.
+**Settings → Tools & updates** also lists the bright-agent and EVE builds runs use. Upload a build there to use it instead of the latest release, for example on an air-gapped network.
 
 ### Use it from another computer
 
@@ -548,12 +548,12 @@ By default EVE accepts connections from the machine it runs on only. There are t
 
 1. Set **Bind address** to `0.0.0.0` (every interface) or one interface's IP.
 2. Press **Generate** for an **Access token**, or type one of at least 16 characters. It is required when the address is not loopback. Keep it secret.
-3. Choose **HTTPS**: **Self-signed certificate** (EVE makes one and renews it; browsers warn about it the first time) or **My certificate** (upload a PEM certificate and key, or a PFX file). Without HTTPS the token travels only base64-encoded.
-4. Press **Apply and restart**. Running scans and open labs keep going.
+3. Choose **HTTPS**: **Self-signed certificate** (EVE makes one for `localhost`, this machine's name and the bind address, and renews it; browsers warn about it, so check that the fingerprint they show matches the one under Remote access) or **My certificate** (upload a PEM certificate and key, or a PFX file). Without HTTPS the token travels only base64-encoded.
+4. Press **Apply and restart**. Running scans and open labs keep going; a Lab AI turn in progress is cut off, and its conversation is kept.
 
 On Windows (not tested on a real Windows host): in WSL 2's default network mode, other computers cannot reach the distro. Turn on mirrored networking (`networkingMode=mirrored` under `[wsl2]` in `%UserProfile%\.wslconfig`, then `wsl --shutdown`), or forward the port from Windows.
 
-Your browser then asks for the token in a sign-in box: any username (for example `eve`), and the token as the password. API clients send `Authorization: Api-Key <token>`.
+Your browser then asks for the token in a sign-in box (HTTP Basic): any username (for example `eve`), and the token as the password. API clients send `Authorization: Api-Key <token>`. The token is checked on every request; EVE stores no cookies or sessions.
 
 **SSH tunnel.** This needs no change in EVE:
 
@@ -579,20 +579,22 @@ Delete runs you no longer need from **History** (one at a time, or **Select all*
 
 ### Disk almost full
 
-When a disk chip in the top bar reaches 90%, a red **Disk almost full** notice opens at the top of the page. It names the disk and its free space, and asks Docker for leftover containers and images from STAR Harness (shown as bright-agent) and EVE. **Review and clean up…** appears only when there are leftovers. The Docker Desktop VM's disk is not measured, so it never opens this notice.
+When a disk chip in the top bar reaches 90%, a red **Disk almost full** notice opens at the top of the page. It names the disk and its free space, and asks Docker for leftover containers and images from bright-agent and EVE. **Review and clean up…** appears only when there are leftovers. The Docker Desktop VM's disk is not measured, so it never opens this notice; hover over the Disk chip to see how much Docker data it holds. On Windows, the **C:** chip is the drive that holds WSL's virtual disk file: that file cannot grow once C: is full, so C: can fill before WSL's own disk does.
+
+The RAM and disk chips turn amber from 80% and red from 90%. The CPU chip turns amber from 90% and never red: a busy host only makes runs slower.
 
 ![Disk almost full: the workspace disk is 93% full, and 5 leftover items hold up to 5.3 GB](docs/images/disk-alert.png)
 
-**Review and clean up…** lists exactly what would go, with each item's size and the label or name that marks it as EVE's or STAR Harness's (bright-agent's):
+**Review and clean up…** lists exactly what would go, with each item's size and the label or name that marks it as EVE's or bright-agent's:
 
 ![The cleanup list: two stopped containers and three images, 5.3 GB at most; Remove is off because 2 runs are still going](docs/images/cleanup-list.png)
 
-- Only stopped containers and unused images are listed. Running containers, open Labs, the images kept for the Lab (tagged `:preserved-…`), other workspaces' objects that STAR Harness labelled (releases after v0.1.100), and anything else on Docker are never listed. Objects from v0.1.100 and earlier carry no workspace label, so one made by another workspace or a CLI run on the same daemon can show up by its older mark (see below): check the list before you remove.
+- Only stopped containers and unused images are listed. Running containers, open Labs, the images kept for the Lab (tagged `:preserved-…`), other workspaces' objects that bright-agent labelled (releases after v0.1.100), and anything else on Docker are never listed. Objects from v0.1.100 and earlier carry no workspace label, so one made by another workspace or a CLI run on the same daemon can show up by its older mark (see below): check the list before you remove.
 - While a run is going, the list shows but **Remove** stays off: a run may still need its containers. Clean up once the runs end.
 - **Remove N items…** asks once more, then removes them (never with `-f`) and says how much was freed. A later run rebuilds any image it needs.
 - **Dismiss** hides the notice until the set of full disks changes, a cleanup finishes, or the page is reloaded.
 
-STAR Harness releases after v0.1.100 put a `bright.agent` label on every container and image they create, and a run's own sweep removes only what that run made, so several scans can share one Docker daemon. Objects from v0.1.100 and earlier are still found by their older marks (`bright.agent.role=harness` and `bright-agent.run-container` labels, `bright-fuzz-…` container names, `bright-fuzz/…` and `bright-harness-local` images).
+bright-agent releases after v0.1.100 put a `bright.agent` label on every container and image they create, and a run's own sweep removes only what that run made, so several scans can share one Docker daemon. Objects from v0.1.100 and earlier are still found by their older marks (`bright.agent.role=harness` and `bright-agent.run-container` labels, `bright-fuzz-…` container names, `bright-fuzz/…` and `bright-harness-local` images).
 
 ### Uninstall
 
@@ -628,9 +630,9 @@ Start with **Settings → Status**. Every line of the System check explains what
 | --- | --- |
 | **Bright license** is red: the key was rejected | Check `BRIGHT_TOKEN`, and `BRIGHT_HOSTNAME` if you are not on `app.brightsec.com`. Personal, organization and project keys all work, but the key needs the `projects:read` scope. |
 | **Inference** is red | The check names the problem: a rejected key (check `INFERENCE_TOKEN`), an unknown model (check `AI_MODEL` against your provider's model list), or a wrong address (check `INFERENCE_URL`). |
-| A run shows **⚠ The model hit a cybersecurity content block** | The model provider refused a request as a cybersecurity risk. Use a model or account allowed to do security work. On OpenAI, set `AI_CYBER_ACCESS_PROGRAM` (and `LAB_ACCESS_PROGRAMS` for the Lab) to the access program your account has. |
-| **Docker** is red or yellow | Make sure the Docker daemon is running and your user can run `docker info` without `sudo`. A yellow line about free space means harness images need more room. Do not run `docker system prune`: it removes other programs' Docker data too. Instead, use **Review and clean up…** in the [Disk almost full](#disk-almost-full) notice, which removes only EVE's and STAR Harness's leftovers. You can also lower `FUZZER_DOCKER_CACHE_CAP` under **Settings → Runs**, find other harness images you no longer need with `docker image ls` and remove them with `docker image rm` (with no run or Lab open), or move Docker's data folder. The images kept for the Lab are tagged `:preserved-…`; if you remove one, the Lab loads it back from the copy saved in the run's folder, so that Lab takes longer to open. |
-| **Tools** is red, or no tools download | EVE could not reach GitHub. Set a proxy under **Settings → Network**, or upload the STAR Harness and EVE builds under **Settings → Tools & updates**. |
+| A run shows **⚠ Content block: some targets may be skipped** | The model provider refused a request as a cybersecurity risk. Use a model or account allowed to do security work. On OpenAI, set `AI_CYBER_ACCESS_PROGRAM` (and `LAB_ACCESS_PROGRAMS` for the Lab) to the access program your account has. |
+| **Docker** is red or yellow | Make sure the Docker daemon is running and your user can run `docker info` without `sudo`. A yellow line about free space means harness images need more room. Do not run `docker system prune`: it removes other programs' Docker data too. Instead, use **Review and clean up…** in the [Disk almost full](#disk-almost-full) notice, which removes only EVE's and bright-agent's leftovers. You can also lower `FUZZER_DOCKER_CACHE_CAP` under **Settings → Runs**, find other harness images you no longer need with `docker image ls` and remove them with `docker image rm` (with no run or Lab open), or move Docker's data folder. The images kept for the Lab are tagged `:preserved-…`; if you remove one, the Lab loads it back from the copy saved in the run's folder, so that Lab takes longer to open. |
+| **Tools** is red, or no tools download | EVE could not reach GitHub. Set a proxy under **Settings → Network**, or upload the bright-agent and EVE builds under **Settings → Tools & updates**. |
 | **Network** is red | A mirror did not answer, or air-gapped mode has no Docker Hub mirror. Check the URL, and `NO_PROXY` if the mirror is internal. |
 | `bright-workspace: command not found` | Add `~/.local/bin` to your `PATH`, or install with `--bin-dir` pointing at a folder already on it. On Windows, open a new WSL terminal after installing. |
 | macOS: **Docker** is yellow about memory | Give Docker Desktop at least 8 GB in Settings → Resources, then Apply & restart. |
@@ -643,7 +645,7 @@ Start with **Settings → Status**. Every line of the System check explains what
 | The page still looks like the old version after an update | Press **Reload** on the update notice, or reload the page normally. If it persists, check that nothing between your browser and EVE (a proxy) caches its pages, and compare the version at the top right. |
 | A run ends with no targets | EVE found no functions it could harness. Add **Guidance** that points at the code that parses input, and say how to build it. |
 | A row in a run's **Functions** list says **setup error** | The harness was built, but it never reached the function, so the function was not fuzzed. The reason is under the function's name. A hint follows when the cause is a read-only or permission-denied path (see [Desktop apps and read-only containers](#desktop-apps-and-read-only-containers)). Fix what it names, or add **Guidance** that says how to start the code, then use **⋯ → Restart run**. **could not harness** means the harness itself could not be built. |
-| Something else | Open **Live log** on the run, or **Settings → Status → EVE log**. **⋯ → Download logs (zip)** collects every log of a run for Bright support. With the user service: `journalctl --user -u bright-workspace`; with the `sudo` system service: `sudo journalctl -u bright-workspace` (on macOS, `~/.bright-workspace/launchd.log`). |
+| Something else | Open **Live log** on the run, or **Settings → Status → EVE log**. **⋯ → Download logs** collects every log of a run for Bright support. With the user service: `journalctl --user -u bright-workspace`; with the `sudo` system service: `sudo journalctl -u bright-workspace` (on macOS, `~/.bright-workspace/launchd.log`). |
 
 ---
 
