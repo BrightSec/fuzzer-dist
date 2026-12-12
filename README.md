@@ -657,3 +657,19 @@ sha256sum -c fuzzer-linux-x64.sha256
 chmod +x fuzzer-linux-x64
 ./fuzzer-linux-x64 --help
 ```
+
+### Exit codes
+
+| Exit code | Meaning |
+| --- | --- |
+| `0` | The run finished with no findings. |
+| `1` | There are findings (one JSON line each on stdout), the seed faults under `--probe` or `--replay`, or the run failed, for example on a usage error. |
+| `2` | `--parse` only: a seed did not parse or round-trip. |
+| `3` | The harness never reached the target, so nothing was fuzzed. |
+
+For exit `3` the fuzzer prints, on stderr, one line that starts with `target-setup-error:` and ends with the last lines the harness printed. When those lines name a read-only file system or a permission error, a `hint:` line follows. The fuzzer gives exit `3` when the seed and an empty input fail in exactly the same way, or when the harness cannot be run at all (exit 126 or 127). `--probe` and fuzz runs check this. `--replay` checks only exit 126 and 127, because it replays a finding.
+
+### Desktop apps and read-only containers
+
+- **`xvfb-run` sends the app's errors to stdout.** It runs the app with `2>&1`. The fuzzer still finds crashes there, such as a sanitizer report, a Rust or Go panic, or a Crystal unhandled exception, but only when the harness exits with a non-zero code or is killed by a signal. Other text on stdout never counts as a crash. To have the fuzzer read the app's stderr as usual, add `>&2` to the end of the `xvfb-run` line in your harness: `xvfb-run -a ./app "$f" >&2`.
+- **Read-only containers need a writable data folder.** A desktop app (for example one built with Tauri, GTK or Electron) creates its data folder when it starts. With `docker run --read-only` and a user whose home does not exist, such as `nobody`, that fails before the app reads its input, and the fuzzer reports `target-setup-error` with a `hint:`. Give the harness's user a writable folder under `--tmpfs /tmp`, for example `export XDG_DATA_HOME=/tmp/home/.local/share XDG_CACHE_HOME=/tmp/home/.cache` (or `HOME=/tmp/home`) in the harness before it starts the app.
