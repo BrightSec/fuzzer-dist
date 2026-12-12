@@ -642,6 +642,7 @@ Start with **Settings → Status**. Every line of the System check explains what
 | The service stops when you log out (Linux) | Lingering is off. Run `sudo loginctl enable-linger $USER`, or install a system service with `sudo "$(command -v bright-workspace)" --install-daemon` (it uses root's data folder; see [Install](#3-install)). |
 | The page still looks like the old version after an update | Press **Reload** on the update notice, or reload the page normally. If it persists, check that nothing between your browser and EVE (a proxy) caches its pages, and compare the version at the top right. |
 | A run ends with no targets | EVE found no functions it could harness. Add **Guidance** that points at the code that parses input, and say how to build it. |
+| A row in a run's **Functions** list says **setup error** | The harness was built, but it never reached the function, so the function was not fuzzed. The reason is under the function's name. A hint follows when the cause is a read-only or permission-denied path (see [Desktop apps and read-only containers](#desktop-apps-and-read-only-containers)). Fix what it names, or add **Guidance** that says how to start the code, then use **⋯ → Restart run**. **could not harness** means the harness itself could not be built. |
 | Something else | Open **Live log** on the run, or **Settings → Status → EVE log**. **⋯ → Download logs (zip)** collects every log of a run for Bright support. With the user service: `journalctl --user -u bright-workspace`; with the `sudo` system service: `sudo journalctl -u bright-workspace` (on macOS, `~/.bright-workspace/launchd.log`). |
 
 ---
@@ -657,3 +658,19 @@ sha256sum -c fuzzer-linux-x64.sha256
 chmod +x fuzzer-linux-x64
 ./fuzzer-linux-x64 --help
 ```
+
+### Exit codes
+
+| Exit code | Meaning |
+| --- | --- |
+| `0` | The run finished with no findings. |
+| `1` | There are findings (one JSON line each on stdout), the seed faults under `--probe` or `--replay`, a seed fails `--parse`, or the run failed, for example on a usage error. |
+| `2` | `--parse` only: a usage error (no input, or an unknown `--seed-format`). |
+| `3` | The harness never reached the target, so nothing was fuzzed. |
+
+For exit `3` the fuzzer prints, on stderr, one line that starts with `target-setup-error:` and ends with the last lines the harness printed. When those lines name a read-only file system or a permission error, a `hint:` line follows (not when the harness is not executable, exit 126). The fuzzer gives exit `3` when the seed crashes, or exits 126 or 127 (the harness cannot be run at all), and an empty input then fails the same way: the same exit and output, ignoring only numbers that change from run to run, such as process ids, addresses and times. With more than one seed, one more seed must fail the same way too. A crash that names a real bug stays a finding even when every input triggers it: a memory-safety report, a memory-fault signal, a data race, running out of memory, or a named bug class such as an index out of bounds, a nil dereference or a division by zero. `--probe` and fuzz runs check this. `--replay` checks only exit 126 and 127, because it replays a finding.
+
+### Desktop apps and read-only containers
+
+- **`xvfb-run` sends the app's errors to stdout.** It runs the app with `2>&1`. The fuzzer still finds crashes there, such as a sanitizer report, a Rust or Go panic, or a Crystal unhandled exception, but only in one-shot mode (not `--persistent`) and only when the harness exits with a non-zero code or is killed by a signal. Other text on stdout never counts as a crash. To have the fuzzer read the app's stderr as usual, add `>&2` to the end of the `xvfb-run` line in your harness: `xvfb-run -a ./app "$f" >&2`.
+- **Read-only containers need a writable data folder.** A desktop app (for example one built with Tauri, GTK or Electron) creates its data folder when it starts. With `docker run --read-only` and a user whose home does not exist, such as `nobody`, that fails before the app reads its input, and the fuzzer reports `target-setup-error` with a `hint:`. Give the harness's user a writable folder under `--tmpfs /tmp`, for example `export XDG_DATA_HOME=/tmp/home/.local/share XDG_CACHE_HOME=/tmp/home/.cache` (or `HOME=/tmp/home`) in the harness before it starts the app.
