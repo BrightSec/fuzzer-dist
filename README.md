@@ -419,7 +419,7 @@ The attack path is how the fuzzer reached the input that broke the code. It star
 
 After the attack path come the **Assessment**, **Reachable from**, **Attacker controls**, **Exploitability**, **Reproduce** (the exact input as a copy-paste command), the payload bytes and the harness output.
 
-Some targets pick their decoder from a value that arrives with the data, such as a content type or format name. For these, the fuzzer varies that value too, and **Payload (base64)** and **Reproduce** show the whole input as one small multipart frame:
+Some targets pick their decoder from a value that arrives with the data, such as a content type or format name. For these, the fuzzer varies that value too, and the input in **Payload (base64)** and **Reproduce** decodes to one small multipart frame (its lines end in CRLF):
 
 ```
 --BrightSelector
@@ -430,7 +430,7 @@ content_type: application/json
 --BrightSelector--
 ```
 
-The real payload is the part between the blank line and the closing `--BrightSelector--` line. The `--BrightSelector` lines and the `Content-Disposition` line are the harness's framing. Each `name: value` line under them (here `content_type`) is a value the target received with the payload. **Reproduce** replays the whole frame as it is, and the harness splits it again before calling your code, so keep the frame when you replay a finding yourself.
+The real payload is the part between the blank line and the closing `--BrightSelector--` line. The `--BrightSelector` lines and the `Content-Disposition` line are the harness's framing. Each `name: value` line under them (here `content_type`) is a value the target received with the payload. **Reproduce** replays the whole frame as it is, and the harness splits it again before calling your code, so when you replay a finding yourself, use the decoded bytes as they are rather than retyping the frame.
 
 ### Labels
 
