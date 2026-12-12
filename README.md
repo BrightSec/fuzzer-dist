@@ -439,6 +439,42 @@ A finding that no replay reproduced shows **confirmed not reproduced** and a cor
 
 ![A finding whose replay did not reproduce it](docs/images/not-reproduced.png)
 
+### Deserialization and expression-injection findings
+
+Some code lets its input choose which class or module to load: a deserializer that accepts any type, or an expression language that can look up any class. EVE catches this with a built-in trap (a honeypot) that every harness image gets, whatever your code is. When the input makes the code ask for a class or module that does not exist anywhere, the trap answers, and the harness stops with a fault. The finding is named after the kind of issue and the function EVE fuzzed, such as `unsafe-deserialization in Yaml.load`, and carries the **CRASH** label. **Harness output** shows which library call was reached.
+
+It covers:
+
+- **Java** (JDK 10 or later): `ObjectInputStream`, XStream, SnakeYAML, Jackson with polymorphic typing, and Spring expressions (SpEL).
+- **Python**: `pickle`, PyYAML and jsonpickle.
+
+A third name, `unsafe-reflection`, is reserved for a trap on reflection lookups. No current trap reports it, so you should not see it yet.
+
+Code that is set up safely, such as an allow-list filter, SnakeYAML's safe constructor, `yaml.safe_load` or SpEL's `SimpleEvaluationContext`, does not trigger it.
+
+Severity works differently for these findings:
+
+| Severity | When |
+| --- | --- |
+| **Critical** | Only when triage rated the finding High or above, EVE replayed it in a fresh container, the trap fired again with that container's own proof, and a check of the harness code found nothing that could set off the trap by itself. |
+| **High** | The most these findings get otherwise. |
+| **Medium** at most, marked for human review | The finding's name starts with **honeypot-unverified**: EVE could not confirm the trap's report, or the harness code reaches into the trap. Check it yourself before you act on it. |
+
+The **Triage guard** line in the finding's details says which of these applied.
+
+The finding proves that the input picks which type gets created, which is what deserialization and expression-injection attacks need. Its impact shows as `logic-bypass`, not code execution, unless the evidence shows execution.
+
+In the finding, **Harness output** shows a line like `BRIGHT-HONEYPOT: java/deserialize reached via org.yaml.snakeyaml.Yaml.load`, which names the library call your code made. Under it, a `BRIGHT-HONEYPOT-PROOF: (checked by bright-agent)` line means bright-agent checked the line against its own trap in that container. The finding's name gives the result: a name that starts with **honeypot-unverified** means bright-agent could not tie the line to its trap. Either the proof did not match or was missing, or the harness code itself reaches into the trap. These findings are capped at Medium and are for human review. A replay in the Lab or your own shell prints no proof line, and that is normal.
+
+In every **Reproduce** command, the harness command after `sh -c` starts with `[ -r /opt/bright-honeypot/env ] && . /opt/bright-honeypot/env;`. This turns the Java trap on in the harness container (the Python trap needs no prefix), and the Lab replays the finding with the same start. Keep it when you replay a Java finding yourself, or the Java trap is not there to fire. When you replay a Java finding (the Reproduce command or the Lab), the JVM first prints `Picked up JAVA_TOOL_OPTIONS: ...`. That is how the trap is attached to the JVM and is expected.
+
+Known limits:
+
+- An image with a JDK older than 10, or with only a JRE (no `javac`), gets no Java trap. The harness still runs; it just cannot find these issues.
+- On Python older than 3.8, `pickle` is not covered.
+- Classes resolved through any class loader other than the application class path are not covered: Spring Boot's executable-jar loader, a servlet container's loader (Tomcat, Jetty and similar), or a plugin or custom class loader the code hands to the deserializer.
+- .NET, PHP, and Java libraries such as Kryo, Hessian, `XMLDecoder`, OGNL, Jakarta EL, MVEL, JEXL and FreeMarker are not covered yet.
+
 ### The Lab
 
 **Open in Lab** rebuilds the finding's harness in a throwaway Docker container and opens a shell on the **Lab** tab, with the input at `/payload` and `/repro.sh` to replay it. Beside the shell, the **Lab AI** works the finding with you in the same shell. You can set how hard it thinks. It can attach files to the finding, such as a proof of concept or inputs, and it can propose edits to the finding (severity, name, impact, attacker controls, exploitability, assessment). You approve or reject each edit, and **Revert** undoes one later. Labs survive an EVE restart or update.
