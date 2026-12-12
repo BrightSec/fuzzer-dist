@@ -359,11 +359,14 @@ Each run in progress is a tile under **In progress**: its name, the function it 
 
 ![Two runs in progress as tiles](docs/images/live-tiles.png)
 
-Click a tile to open the full card. It shows how many targets EVE picked and how many are done, which one it is fuzzing, the findings so far, how long it has run, how many model tokens it has used, and how much disk the run takes. The steps along the top go from **Identifying tech stack** to **Report**. While EVE fuzzes one target, it builds the next target's harness in the background.
+Click a tile to open the full card. It shows how many targets EVE picked and how many are done, which one it is fuzzing, the findings so far, how long it has run, how many model tokens it has used, and how much disk the run takes. The steps along the top go from **Identifying tech stack** to **Report**. Harnesses are built ahead of the run: while EVE fuzzes and triages one target, it builds the next targets' harnesses. When a target is done and the next harness is not ready yet, the card shows the next target at **harness** until it is, then **fuzz**.
 
 ![An open run card mid-run: target 3 of 13, two findings so far](docs/images/run-card.png)
 
-- **Live log** shows the run's detailed log as it happens.
+- **Live log** shows the run's detailed log as it happens, in two tabs: **run** (fuzzing and triage, one target at a time) and **build** (the harness builds).
+
+  ![The live log on a run card: the run tab, with the build tab beside it (sample data)](docs/images/live-log.png)
+
 - **Stop** ends the run.
 - The **⋯** menu has **Rename**, **Download logs** (every log of the run as one zip, to send to Bright support), **Open report**, **Fixes (patch)** when fixes were on, **Restart run**, and, while they apply, **Skip target** (stop fuzzing this function only) and **Skip fixes** (end the fix stage, keep the fixes already validated).
 
