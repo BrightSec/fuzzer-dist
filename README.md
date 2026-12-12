@@ -81,7 +81,7 @@ You need:
 - **Network access** to GitHub (tool downloads and updates), your Bright host, and your model endpoint. Behind a proxy or on an air-gapped network, see [Network](#network).
 
 > [!NOTE]
-> **What leaves your machine.** EVE runs locally, and results stay on disk. The code it analyzes is sent to the model endpoint you configure. A run started from a repository link with fixes turned on also opens a pull request on that repository, on GitHub, GitLab, Azure DevOps or Bitbucket.
+> **What leaves your machine.** EVE runs locally, and results and findings stay on disk. The code it analyzes is sent to the model endpoint you configure (`INFERENCE_URL`, default `api.openai.com`). A run started from a repository link with fixes turned on also opens a pull request on that repository, on GitHub, GitLab, Azure DevOps or Bitbucket.
 
 ---
 
@@ -548,7 +548,7 @@ By default EVE accepts connections from the machine it runs on only. There are t
 
 1. Set **Bind address** to `0.0.0.0` (every interface) or one interface's IP.
 2. Press **Generate** for an **Access token**, or type one of at least 16 characters. It is required when the address is not loopback. Keep it secret.
-3. Choose **HTTPS**: **Self-signed certificate** (EVE makes one and renews it; browsers warn about it the first time) or **My certificate** (upload a PEM certificate and key, or a PFX file). Without HTTPS the token travels only base64-encoded.
+3. Choose **HTTPS**: **Self-signed certificate** (EVE makes one for `localhost`, this machine's name and the bind address, and renews it; browsers warn about it, so check that the fingerprint they show matches the one under Remote access) or **My certificate** (upload a PEM certificate and key, or a PFX file). Without HTTPS the token travels only base64-encoded.
 4. Press **Apply and restart**. Running scans and open labs keep going; a Lab AI turn in progress is cut off, and its conversation is kept.
 
 On Windows (not tested on a real Windows host): in WSL 2's default network mode, other computers cannot reach the distro. Turn on mirrored networking (`networkingMode=mirrored` under `[wsl2]` in `%UserProfile%\.wslconfig`, then `wsl --shutdown`), or forward the port from Windows.
@@ -630,7 +630,7 @@ Start with **Settings → Status**. Every line of the System check explains what
 | --- | --- |
 | **Bright license** is red: the key was rejected | Check `BRIGHT_TOKEN`, and `BRIGHT_HOSTNAME` if you are not on `app.brightsec.com`. Personal, organization and project keys all work, but the key needs the `projects:read` scope. |
 | **Inference** is red | The check names the problem: a rejected key (check `INFERENCE_TOKEN`), an unknown model (check `AI_MODEL` against your provider's model list), or a wrong address (check `INFERENCE_URL`). |
-| A run shows **⚠ The model hit a cybersecurity content block** | The model provider refused a request as a cybersecurity risk. Use a model or account allowed to do security work. On OpenAI, set `AI_CYBER_ACCESS_PROGRAM` (and `LAB_ACCESS_PROGRAMS` for the Lab) to the access program your account has. |
+| A run shows **⚠ Content block: some targets may be skipped** | The model provider refused a request as a cybersecurity risk. Use a model or account allowed to do security work. On OpenAI, set `AI_CYBER_ACCESS_PROGRAM` (and `LAB_ACCESS_PROGRAMS` for the Lab) to the access program your account has. |
 | **Docker** is red or yellow | Make sure the Docker daemon is running and your user can run `docker info` without `sudo`. A yellow line about free space means harness images need more room. Do not run `docker system prune`: it removes other programs' Docker data too. Instead, use **Review and clean up…** in the [Disk almost full](#disk-almost-full) notice, which removes only EVE's and bright-agent's leftovers. You can also lower `FUZZER_DOCKER_CACHE_CAP` under **Settings → Runs**, find other harness images you no longer need with `docker image ls` and remove them with `docker image rm` (with no run or Lab open), or move Docker's data folder. The images kept for the Lab are tagged `:preserved-…`; if you remove one, the Lab loads it back from the copy saved in the run's folder, so that Lab takes longer to open. |
 | **Tools** is red, or no tools download | EVE could not reach GitHub. Set a proxy under **Settings → Network**, or upload the bright-agent and EVE builds under **Settings → Tools & updates**. |
 | **Network** is red | A mirror did not answer, or air-gapped mode has no Docker Hub mirror. Check the URL, and `NO_PROXY` if the mirror is internal. |
