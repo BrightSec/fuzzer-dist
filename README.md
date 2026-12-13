@@ -291,6 +291,7 @@ Tokens are never shown on the page again: a saved token reads **(set)**. To chan
 | `REPO_ACCESS_TOKEN` | Optional. Turns on runs from a repository link. A token for that host with read and write access to code and pull requests: a GitHub token, a GitLab access token (`api` and `write_repository`), an Azure DevOps PAT (Code and Pull Request Threads, read and write), or a Bitbucket access token or `username:app-password`. |
 | `BRIGHT_SCM_PLATFORM` | Optional. `github`, `gitlab`, `azure-devops` or `bitbucket`, for a self-hosted server whose name does not show which it is. |
 | `BRIGHT_CI_TIMEOUT_MINUTES` | The run's wall-clock budget. |
+| `TOKEN_USAGE_CAP` | The token limit per run: the most model tokens, input and output, one run may use. Default 200,000,000; leave it empty for the default. A whole number above 0; you can type it with commas or spaces, such as `50,000,000`. When a run reaches it, bright-agent starts no new function and no new fix. The function already running still finishes fuzzing and triage, and findings not fixed yet stay **Open**. The card then says where the run stopped (see [Follow a run and read the results](#7-follow-a-run-and-read-the-results)). Needs bright-agent v0.1.104 or later. |
 | `FUZZER_DEPTH` | Multiplies the most executions each target may get. Default `1`. It is an upper bound: a target whose coverage stops growing is stopped sooner (see `FUZZER_PROBE_EXECS`). |
 | `FUZZER_PROBE_EXECS` | Executions every target gets before it may be stopped for flat coverage. Default `20000`. A stopped target still gets at least a quarter of its budget, and the next target starts sooner, so a run bound by its time limit reaches more functions. `0` runs every target to its full budget. |
 | `FUZZER_MAX_SERVICES` | For an archive of several services side by side, the most services searched for functions, those with the most source. Default `10`. See [Start a run](#6-start-a-run). |
@@ -364,6 +365,8 @@ Each run in progress is a tile under **In progress**: its name, the function it 
 ![Two runs in progress as tiles](docs/images/live-tiles.png)
 
 Click a tile to open the full card. It shows how many targets EVE picked and how many are done, which one it is fuzzing, the findings so far, how long it has run, how many model tokens it has used, and how much disk the run takes. The steps along the top go from **Identifying tech stack** to **Report**. Harnesses are built ahead of the run: while EVE fuzzes and triages one target, it builds the next targets' harnesses. When a target is done and the next harness is not ready yet, the card shows the next target at **harness** until it is, then **fuzz**.
+
+A run stopped by the token limit says so on its card, for example **Stopped at the token limit (200M): 23 of 89 functions fuzzed**, or **Fixing stopped at the token limit (200M): 3 of 7 findings fixed** when only fixes were left. **Change it in Settings > Runs** opens `TOKEN_USAGE_CAP`.
 
 ![An open run card mid-run: target 3 of 10, two findings so far (sample data)](docs/images/run-card.png)
 
