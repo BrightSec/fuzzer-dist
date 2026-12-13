@@ -292,7 +292,7 @@ Tokens are never shown on the page again: a saved token reads **(set)**. To chan
 | `BRIGHT_SCM_PLATFORM` | Optional. `github`, `gitlab`, `azure-devops` or `bitbucket`, for a self-hosted server whose name does not show which it is. |
 | `BRIGHT_CI_TIMEOUT_MINUTES` | The run's wall-clock budget. |
 | `FUZZER_DEPTH` | Multiplies the most executions each target may get. Default `1`. It is an upper bound: a target whose coverage stops growing is stopped sooner (see `FUZZER_PROBE_EXECS`). |
-| `FUZZER_PROBE_EXECS` | Executions every target gets before a run whose coverage stopped growing may be stopped. Default `20000`. A stopped target still gets at least a quarter of its budget, and the next target starts sooner, so a run bound by its time limit reaches more functions. `0` runs every target to its full budget. |
+| `FUZZER_PROBE_EXECS` | Executions every target gets before it may be stopped for flat coverage. Default `20000`. A stopped target still gets at least a quarter of its budget, and the next target starts sooner, so a run bound by its time limit reaches more functions. `0` runs every target to its full budget. |
 | `FUZZER_MAX_SERVICES` | For an archive of several services side by side, the most services searched for functions, those with the most source. Default `10`. See [Start a run](#6-start-a-run). |
 | `FUZZER_DOCKER_CACHE_CAP` | The most Docker build cache to keep. Default `20gb`. Before each harness build, and when Docker's disk fills, bright-agent trims the build cache to this size and keeps the most recently used layers, so the next build of the same project stays fast. Takes a Docker size with a unit, such as `20gb`, `512mb` or `1.5GiB`, from `100mb` up to `1024tb`. A bare number such as `20` is refused. `off` turns this trimming off with bright-agent releases after v0.1.100; v0.1.100 and earlier still trim to `20gb`. Either way, when the last running scan ends, EVE runs `docker builder prune`, which removes build cache that nothing references any more (on the whole Docker daemon). Clearing the field brings back `20gb`. With Docker Desktop the cache sits on the Docker Desktop VM's disk (Docker Desktop Settings → Resources), so it counts against that disk's size, not your computer's free space. |
 | `RUN_MODE`, `BRIGHT_DEBUG` | Leave as they are unless Bright support asks. |
@@ -378,7 +378,7 @@ Click the card to open the run's full view. Its **Functions** list shows each fu
 
   Lines worth knowing:
   - `[Fuzz] Identified targets (model order): [...]` lists every function EVE picked, with its file, parameters and service.
-  - `[Fuzz] Service orders-service (Java, Spring (service: orders-service)): 7 target(s), …` is one line per service of a multi-service archive. A service with `0 target(s)` is one where EVE found nothing to fuzz, such as a configuration server.
+  - `[Fuzz] Service orders-service (Java, Spring (service: orders-service)): 7 target(s), 80,792 tokens` is one line per service of a multi-service archive: the service's folder, then its detected stack (which names the service again), then what its search found and cost. A service with `0 target(s)` is one where EVE found nothing to fuzz, such as a configuration server.
   - `[Fuzz] <function>: stopping early at 52,000 of 200,000 executions: coverage flat at 41 code edge(s) …` means the function's coverage stopped growing, so EVE moved on to the next one. The fuzzer's `stopped early by signal` note that follows is this planned stop, not an error.
 
 - **Stop** ends the run.
