@@ -361,7 +361,11 @@ Each run in progress is a tile under **In progress**: its name, the function it 
 
 Click a tile to open the full card. It shows how many targets EVE picked and how many are done, which one it is fuzzing, the findings so far, how long it has run, how many model tokens it has used, and how much disk the run takes. The steps along the top go from **Identifying tech stack** to **Report**. Harnesses are built ahead of the run: while EVE fuzzes and triages one target, it builds the next targets' harnesses. When a target is done and the next harness is not ready yet, the card shows the next target at **harness** until it is, then **fuzz**.
 
-![An open run card mid-run: target 3 of 13, two findings so far](docs/images/run-card.png)
+![An open run card mid-run: target 3 of 10, two findings so far (sample data)](docs/images/run-card.png)
+
+Click the card to open the run's full view. Its **Functions** list shows each function's language (C++, Python and so on) and file as soon as EVE has picked the targets, before any harness is built.
+
+![The Functions list of a run: a language tag and file per function (sample data)](docs/images/functions-list.png)
 
 - **Live log** shows the run's detailed log as it happens, in two tabs: **run** (fuzzing and triage, one target at a time) and **build** (the harness builds).
 
