@@ -314,6 +314,16 @@ All optional. Blank means direct internet access.
 
 When any of these is set, the System check adds a **Network** line that tries each mirror.
 
+#### Network egress during fuzzing
+
+From bright-agent v0.1.105, a fuzzing run reaches the network only where it must:
+
+- Fuzz containers reach only the Bright license check.
+- Harness builds reach only public package registries (Maven Central, Gradle, npm, PyPI, Go, crates.io, RubyGems, NuGet, Debian including `snapshot.debian.org`, Ubuntu, Alpine, GitHub) and the mirrors above. A repository's own private registry is blocked; set it as a mirror if a build needs it.
+- The agent's shell reaches nothing.
+
+Each refused host shows in the run log as `[Egress] blocked <host>:<port>: <what asked>`, at most once a minute. When that minute ends, `[Egress] blocked <host>: <n> more time(s) since its line, not logged one by one` counts the rest, and past 20 hosts in a minute, `[Egress] blocked <n> more refusal(s) of other hosts in that minute, not logged one by one` counts the others. A function that fetches URLs can trigger many of these while it is fuzzed: that is the fuzzer exercising it, not an error. Where a part cannot be enforced, one `[Egress] not enforced for <part>: <reason>` line says so and that part runs as before. Every run prints it for builds (`[Egress] not enforced for builds: BuildKit steps that ignore the proxy still reach the network`), and under Docker Desktop on macOS also for the fuzz containers. Scans outside fuzzing mode are not affected.
+
 ### Lab
 
 All optional; blank means the Lab uses the scan settings. `LAB_INFERENCE_URL`, `LAB_INFERENCE_TOKEN` and `LAB_AI_MODEL` pick a different model for Lab and co-triage work. `LAB_ACCESS_PROGRAMS`, `OPENAI_ORG` and `OPENAI_PROJECT` are OpenAI account settings for that model. `LAB_CONTEXT_WINDOW` sets when a long Lab conversation is compacted (default 128000 tokens). `LAB_ACCESS_PROGRAMS` takes a program name such as `daybreak_blue` or a JSON object, sent as `access_programs`. `OPENAI_ORG` and `OPENAI_PROJECT` are sent as the `OpenAI-Organization` and `OpenAI-Project` headers, and are needed only with an organization or user key, not a project key.
@@ -379,6 +389,7 @@ Click the card to open the run's full view. Its **Functions** list shows each fu
   Lines worth knowing:
   - `[Fuzz] Identified targets (model order): [...]` lists every function EVE picked, with its file, parameters and service.
   - `[Fuzz] Service orders-service (Java, Spring (service: orders-service)): 7 target(s), 80,792 tokens` is one line per service of a multi-service archive: the service's folder, then its detected stack (which names the service again), then what its search found and cost. A service with `0 target(s)` is one where EVE found nothing to fuzz, such as a configuration server.
+  - `[Egress] blocked ...` and `[Egress] not enforced ...` lines are network access the run refused or could not restrict; see [Network egress during fuzzing](#network-egress-during-fuzzing).
   - `[Fuzz] <function>: stopping early at 52,000 of 200,000 executions: coverage flat at 41 code edge(s) …` means the function's coverage stopped growing, so EVE ended its run and moved on to the next one. The fuzzer then prints `note: stopped by signal at N of M executions; the counts above are the partial run` (`note: stopped by signal at N executions; the counts above are the partial run` when the run has no execution limit): the run ended on EVE's signal, and its counts cover the executions done until then. It is not an error.
 
 - **Stop** ends the run.
