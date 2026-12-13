@@ -39,7 +39,7 @@ About five minutes of setup. After that, a run goes on by itself.
 
 4. **Check the system.** Saving runs the **System check** on the **Status** tab. Green means ready. Yellow is a warning that says what to do; runs still start. Red blocks runs until you fix it.
 5. **Start a run.** Open **Runs** and drop a source archive (`.zip`, `.tar`, `.tar.gz` or `.tgz`) on the upload box, or paste a repository link. In **New run**, the defaults are fine: Reasoning effort High, no Guidance. **Fix findings** is on by default. On a repository-link run it opens a pull request with the fixes; turn it off to only report. Press **Start run**.
-6. **Follow it.** The run appears as a tile under **In progress**. Click it for the full card: which function EVE is fuzzing, the findings so far, time and tokens. The **Functions** list shows every function EVE picked, with its file and language. **Live log** shows the detail. A function whose coverage stops growing is stopped early, so the card moves on to the next function sooner.
+6. **Follow it.** The run appears as a tile under **In progress**. Click it for the full card: which function EVE is fuzzing, the findings so far, time and tokens. The **Functions (N)** list shows every function EVE picked, with its file and a language tag. **Live log** shows the detail. A function whose coverage stops growing is stopped before its full budget, so the card moves on to the next function sooner.
 7. **Read your first finding.** A finished run moves to **History**. Open the most severe finding. Its **Summary** tells the attack in six panels, from the entry to the proof, and the **Attack path** below shows how the fuzzer got there. See [Read a finding](#read-a-finding).
 8. **Know the labels.** The last step of the attack path names what caught the bug: **CRASH**, **MISMATCH**, **ESCAPE**, **RESOURCE** or **INVARIANT**. A coral **Not reproduced** means a replay did not trigger it again. See [Labels](#labels).
 
@@ -371,7 +371,7 @@ Click the card to open the run's full view. Its **Functions** list shows each fu
 
 ![The Functions list of a run: a language tag and file per function (sample data)](docs/images/functions-list.png)
 
-- **Functions** lists every function EVE picked, in the order it fuzzes them, with the source file and the language (C++, C, Python, Java, Kotlin, Go, JS/TS, Rust, PHP, Ruby, C# or Crystal). The list fills in as soon as the functions are identified, before any harness is built. For an archive of several services, the file path starts with the service's folder.
+- **Functions (N)** lists every function EVE picked, in the order it fuzzes them. A small tag before each name gives its language (C++, C, Python, Java, Kotlin, Go, JS/TS, Rust, PHP, Ruby, C# or Crystal), as bright-agent reports it or, failing that, from the file's extension. A `.h` file or an unknown extension gets no tag. Each row's source file fills in as soon as the functions are identified, before any harness is built. For an archive of several services, the path starts with the service's folder, shown brighter.
 - **Live log** shows the run's detailed log as it happens, in two tabs: **run** (fuzzing and triage, one target at a time) and **build** (the harness builds).
 
   ![The live log on a run card: the run tab, with the build tab beside it (sample data)](docs/images/live-log.png)
@@ -379,7 +379,7 @@ Click the card to open the run's full view. Its **Functions** list shows each fu
   Lines worth knowing:
   - `[Fuzz] Identified targets (model order): [...]` lists every function EVE picked, with its file, parameters and service.
   - `[Fuzz] Service orders-service (Java, Spring (service: orders-service)): 7 target(s), 80,792 tokens` is one line per service of a multi-service archive: the service's folder, then its detected stack (which names the service again), then what its search found and cost. A service with `0 target(s)` is one where EVE found nothing to fuzz, such as a configuration server.
-  - `[Fuzz] <function>: stopping early at 52,000 of 200,000 executions: coverage flat at 41 code edge(s) …` means the function's coverage stopped growing, so EVE moved on to the next one. The fuzzer's `stopped early by signal` note that follows is this planned stop, not an error.
+  - `[Fuzz] <function>: stopping early at 52,000 of 200,000 executions: coverage flat at 41 code edge(s) …` means the function's coverage stopped growing, so EVE ended its run and moved on to the next one. The fuzzer then prints `note: stopped by signal at N of M executions; the counts above are the partial run`: the run ended on EVE's signal, and its counts cover the executions done until then. It is not an error.
 
 - **Stop** ends the run.
 - The **⋯** menu has **Rename**, **Download logs** (every log of the run as one zip, to send to Bright support), **Open report**, **Fixes (patch)** when fixes were on, **Restart run**, and, while they apply, **Skip target** (stop fuzzing this function only) and **Skip fixes** (end the fix stage, keep the fixes already validated).
