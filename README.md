@@ -39,7 +39,7 @@ About five minutes of setup. After that, a run goes on by itself.
 
 4. **Check the system.** Saving runs the **System check** on the **Status** tab. Green means ready. Yellow is a warning that says what to do; runs still start. Red blocks runs until you fix it.
 5. **Start a run.** Open **Runs** and drop a source archive (`.zip`, `.tar`, `.tar.gz` or `.tgz`) on the upload box, or paste a repository link. In **New run**, the defaults are fine: Reasoning effort High, no Guidance. **Fix findings** is on by default. On a repository-link run it opens a pull request with the fixes; turn it off to only report. Press **Start run**.
-6. **Follow it.** The run appears as a tile under **In progress**. Click it for the full card: which function EVE is fuzzing, the findings so far, time and tokens. **Live log** shows the detail.
+6. **Follow it.** The run appears as a tile under **In progress**. Click it for the full card: which function EVE is fuzzing, the findings so far, time and tokens. The **Functions** list shows every function EVE picked, with its file and language. **Live log** shows the detail. A function whose coverage stops growing is stopped early, so the card moves on to the next function sooner.
 7. **Read your first finding.** A finished run moves to **History**. Open the most severe finding. Its **Summary** tells the attack in six panels, from the entry to the proof, and the **Attack path** below shows how the fuzzer got there. See [Read a finding](#read-a-finding).
 8. **Know the labels.** The last step of the attack path names what caught the bug: **CRASH**, **MISMATCH**, **ESCAPE**, **RESOURCE** or **INVARIANT**. A coral **Not reproduced** means a replay did not trigger it again. See [Labels](#labels).
 
@@ -291,7 +291,9 @@ Tokens are never shown on the page again: a saved token reads **(set)**. To chan
 | `REPO_ACCESS_TOKEN` | Optional. Turns on runs from a repository link. A token for that host with read and write access to code and pull requests: a GitHub token, a GitLab access token (`api` and `write_repository`), an Azure DevOps PAT (Code and Pull Request Threads, read and write), or a Bitbucket access token or `username:app-password`. |
 | `BRIGHT_SCM_PLATFORM` | Optional. `github`, `gitlab`, `azure-devops` or `bitbucket`, for a self-hosted server whose name does not show which it is. |
 | `BRIGHT_CI_TIMEOUT_MINUTES` | The run's wall-clock budget. |
-| `FUZZER_DEPTH` | Multiplies how many executions each target gets. Default `1`. |
+| `FUZZER_DEPTH` | Multiplies the most executions each target may get. Default `1`. It is an upper bound: a target whose coverage stops growing is stopped sooner (see `FUZZER_PROBE_EXECS`). |
+| `FUZZER_PROBE_EXECS` | Executions every target gets before a run whose coverage stopped growing may be stopped. Default `20000`. A stopped target still gets at least a quarter of its budget, and the next target starts sooner, so a run bound by its time limit reaches more functions. `0` runs every target to its full budget. |
+| `FUZZER_MAX_SERVICES` | For an archive of several services side by side, the most services searched for functions, those with the most source. Default `10`. See [Start a run](#6-start-a-run). |
 | `FUZZER_DOCKER_CACHE_CAP` | The most Docker build cache to keep. Default `20gb`. Before each harness build, and when Docker's disk fills, bright-agent trims the build cache to this size and keeps the most recently used layers, so the next build of the same project stays fast. Takes a Docker size with a unit, such as `20gb`, `512mb` or `1.5GiB`, from `100mb` up to `1024tb`. A bare number such as `20` is refused. `off` turns this trimming off with bright-agent releases after v0.1.100; v0.1.100 and earlier still trim to `20gb`. Either way, when the last running scan ends, EVE runs `docker builder prune`, which removes build cache that nothing references any more (on the whole Docker daemon). Clearing the field brings back `20gb`. With Docker Desktop the cache sits on the Docker Desktop VM's disk (Docker Desktop Settings → Resources), so it counts against that disk's size, not your computer's free space. |
 | `RUN_MODE`, `BRIGHT_DEBUG` | Leave as they are unless Bright support asks. |
 
@@ -349,6 +351,8 @@ Below the check, **EVE log** shows what EVE itself is doing: startup, tool and u
 
 Uploads can be up to 2 GB, and up to 8 GB once unpacked.
 
+**An archive with several services.** When the archive holds several services side by side with no build file at its root, for example `orders-service/` with its own `pom.xml` and `web/` with its own `package.json`, EVE treats each one as a service. It looks for functions in each service on its own, with that service's language and framework, and builds each service separately. Functions are then taken from the services in turn, so a cap on functions, or the run's time limit, leaves every service some. Code outside every service gets one more search when it has at least 3 source files (tests, docs and examples do not count). EVE searches up to 10 services, those with the most source (`FUZZER_MAX_SERVICES` under **Settings → Runs**). An archive with a build file at its root is fuzzed as one project, as before.
+
 ---
 
 ## 7. Follow a run and read the results
@@ -367,9 +371,15 @@ Click the card to open the run's full view. Its **Functions** list shows each fu
 
 ![The Functions list of a run: a language tag and file per function (sample data)](docs/images/functions-list.png)
 
+- **Functions** lists every function EVE picked, in the order it fuzzes them, with the source file and the language (C++, C, Python, Java, Kotlin, Go, JS/TS, Rust, PHP, Ruby, C# or Crystal). The list fills in as soon as the functions are identified, before any harness is built. For an archive of several services, the file path starts with the service's folder.
 - **Live log** shows the run's detailed log as it happens, in two tabs: **run** (fuzzing and triage, one target at a time) and **build** (the harness builds).
 
   ![The live log on a run card: the run tab, with the build tab beside it (sample data)](docs/images/live-log.png)
+
+  Lines worth knowing:
+  - `[Fuzz] Identified targets (model order): [...]` lists every function EVE picked, with its file, parameters and service.
+  - `[Fuzz] Service orders-service (Java, Spring (service: orders-service)): 7 target(s), …` is one line per service of a multi-service archive. A service with `0 target(s)` is one where EVE found nothing to fuzz, such as a configuration server.
+  - `[Fuzz] <function>: stopping early at 52,000 of 200,000 executions: coverage flat at 41 code edge(s) …` means the function's coverage stopped growing, so EVE moved on to the next one. The fuzzer's `stopped early by signal` note that follows is this planned stop, not an error.
 
 - **Stop** ends the run.
 - The **⋯** menu has **Rename**, **Download logs** (every log of the run as one zip, to send to Bright support), **Open report**, **Fixes (patch)** when fixes were on, **Restart run**, and, while they apply, **Skip target** (stop fuzzing this function only) and **Skip fixes** (end the fix stage, keep the fixes already validated).
@@ -648,7 +658,7 @@ Start with **Settings → Status**. Every line of the System check explains what
 | Windows: <http://localhost:8790> does not open | Check that EVE is running in the WSL terminal. If it is, run `wsl --shutdown` in PowerShell, open the distro and start EVE again. If you changed `localhostForwarding` in `.wslconfig`, set it back to `true`. |
 | The service stops when you log out (Linux) | Lingering is off. Run `sudo loginctl enable-linger $USER`, or install a system service with `sudo "$(command -v bright-workspace)" --install-daemon` (it uses root's data folder; see [Install](#3-install)). |
 | The page still looks like the old version after an update | Press **Reload** on the update notice, or reload the page normally. If it persists, check that nothing between your browser and EVE (a proxy) caches its pages, and compare the version at the top right. |
-| A run ends with no targets | EVE found no functions it could harness. Add **Guidance** that points at the code that parses input, and say how to build it. |
+| A run ends with no targets | EVE found no functions it could harness. Add **Guidance** that points at the code that parses input, and say how to build it. For an archive of several services, the **Live log** has one `[Fuzz] Service …` line per service with its count: check that each service you expected is listed, and that its folder carries its own build file (`pom.xml`, `build.gradle`, `package.json`, `requirements.txt`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `*.csproj` and the like). |
 | A row in a run's **Functions** list says **setup error** | The harness was built, but it never reached the function, so the function was not fuzzed. The reason is under the function's name. A hint follows when the cause is a read-only or permission-denied path (see [Desktop apps and read-only containers](#desktop-apps-and-read-only-containers)). Fix what it names, or add **Guidance** that says how to start the code, then use **⋯ → Restart run**. **could not harness** means the harness itself could not be built. |
 | Something else | Open **Live log** on the run, or **Settings → Status → EVE log**. **⋯ → Download logs** collects every log of a run for Bright support. With the user service: `journalctl --user -u bright-workspace`; with the `sudo` system service: `sudo journalctl -u bright-workspace` (on macOS, `~/.bright-workspace/launchd.log`). |
 
