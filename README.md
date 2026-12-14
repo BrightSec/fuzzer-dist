@@ -395,13 +395,13 @@ Click the card to open the run's full view. Its **Functions** list shows each fu
   - `[Fuzz] <function>: stopping early at 52,000 of 200,000 executions: coverage flat at 41 code edge(s) …` means the function's coverage stopped growing, so EVE ended its run and moved on to the next one. The fuzzer then prints `note: stopped by signal at N of M executions; the counts above are the partial run` (`note: stopped by signal at N executions; the counts above are the partial run` when the run has no execution limit): the run ended on EVE's signal, and its counts cover the executions done until then. It is not an error.
 
 - **Stop** ends the run.
-- The **⋯** menu has **Rename**, **Download logs** (every log of the run as one zip, to send to Bright support), **Open report**, **Fixes (patch)** when fixes were on, **Restart run**, and, while they apply, **Skip target** (stop fuzzing this function only) and **Skip fixes** (end the fix stage, keep the fixes already validated).
+- The **⋯** menu has **Rename**, **Download logs** (every log of the run as one zip, to send to Bright support), **Open report**, **Fixes (patch)** when fixes were on, **Restart run**, and, while they apply, **Skip target** (stop fuzzing this function only: its row in the Functions list then reads *stopped early by user*, and its findings so far are still triaged) and **Skip fixes** (end the fix stage, keep the fixes already validated).
 
 ### The life line
 
 The run EVE is showing, the one you opened or the tile you picked, draws a **life line**: the tree of inputs the search has grown for the function it is fuzzing now. It needs **bright-agent v0.1.105 or later**, which EVE pulls by itself; an older agent shows the run card without it.
 
-The seed set is the root at the foot, with the coverage the seeds already had. Each limb above it is descent: an input sits one step further out than the input it was mutated from. There is no time axis — where a dot sits says what it came from, not when it arrived.
+The seed set is the root at the foot, with the coverage the seeds already had. Each limb above it is descent: an input sits one step further out than the input it was mutated from. There is no time axis. Where a dot sits says what it came from, not when it arrived.
 
 ![The life line of a run in progress: the tree of the function being fuzzed, with its trunks, forks and leaf clusters (sample run on public targets)](docs/images/life-line.png)
 
@@ -429,11 +429,13 @@ Around the drawing:
 
 Before the first input arrives the drawing says **Waiting for the fuzzer**, and between runs **No campaign yet**.
 
-The data comes from the fuzzer itself, inside the run's container: it serves its own live view, EVE reads it over this machine's loopback with a token made fresh for that container, and nothing is published to the network. With **Remote access** on, your browser reaches it only through EVE, behind EVE's own token.
+The data comes from the fuzzer itself, inside the run's container: it serves its own live view, EVE reads it over this machine's loopback with a token made fresh for that container, and nothing is published to the network. EVE checks the browser's own **Origin** on requests that change something, so a page on another site cannot act as you; a script or a tool that sends no browser origin is not a page and passes with the token alone. With **Remote access** on, your browser reaches it only through EVE, behind EVE's own token.
 
 When that stream is not available, for example with a bright-agent too old to publish it or a view that could not start, the drawing says **Live view unavailable** and shows what the run log already reports: the code edges and executions reached so far, without the tree. Everything else on the card keeps working.
 
 The drawing moves only when its data changes, and it stands still while nothing does: a new input is simply there on the next draw, with no animation of its own. If your system asks for reduced motion, every value lands in place.
+
+A run that finds no application code to fuzz does not pretend to have run: the card ends as a failed run reading **nothing to fuzz**, with the same reason in the log, and no report is written. That is the case for an archive of only configuration, vendored libraries or build output.
 
 ### When it finishes
 
@@ -605,6 +607,10 @@ A browser tab that was open during an update shows a notice. You never need a ha
 The versions in use are shown at the top right. **Check for updates** checks right away. To stop automatic updates, turn off **Install EVE updates automatically** under **Settings → Tools & updates**, or start EVE with `WORKSPACE_NO_SELF_UPDATE=1`.
 
 **Settings → Tools & updates** also lists the bright-agent and EVE builds runs use. Upload a build there to use it instead of the latest release, for example on an air-gapped network.
+
+### The API
+
+The header's **API** chip copies the link to EVE's own OpenAPI document, `GET /api/openapi.json`, which describes every route the workspace serves. `GET /api/sessions` lists your runs, the same list the dashboard shows, so a script can follow a run without scraping the page. Both need the same token as the rest of EVE when **Remote access** is on, and neither returns any of a target's own code or input.
 
 ### Use it from another computer
 
