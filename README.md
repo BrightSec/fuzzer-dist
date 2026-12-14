@@ -290,7 +290,7 @@ Tokens are never shown on the page again: a saved token reads **(set)**. To chan
 | **Fix findings**, **Default reasoning effort**, **Default guidance** | What the New run dialog starts with. You can change each one per run. |
 | `REPO_ACCESS_TOKEN` | Optional. Turns on runs from a repository link. A token for that host with read and write access to code and pull requests: a GitHub token, a GitLab access token (`api` and `write_repository`), an Azure DevOps PAT (Code and Pull Request Threads, read and write), or a Bitbucket access token or `username:app-password`. |
 | `BRIGHT_SCM_PLATFORM` | Optional. `github`, `gitlab`, `azure-devops` or `bitbucket`, for a self-hosted server whose name does not show which it is. |
-| `BRIGHT_CI_TIMEOUT_MINUTES` | The run's wall-clock budget. |
+| **Scan time limit** (`BRIGHT_SCAN_TIME_LIMIT_MINUTES`) | Whole minutes from the start of a run. Empty is **Off**, the default: no clock ends a run, which ends when every function has finished fuzzing, or at the token limit. A number stops the run that many minutes after it starts: no new function or fix starts, the function being fuzzed stops and is triaged, and a fix already running finishes. The card then says where it stopped, and the log says, for example, `[Fuzz] Stopped at the scan time limit (480 min): 17 target(s) not attempted`. Either way, a function whose fuzzing makes no progress for 30 minutes is stopped, and the run goes on with the rest: `[Fuzz] <target>: no progress for 30 min, stopping the fuzzer at 120,000 of 500,000 executions`. A run can set its own in the New run dialog. It replaces `BRIGHT_CI_TIMEOUT_MINUTES` and the other time limits on fuzzing: a value set there in an older EVE is carried over once. Needs bright-agent v0.1.107 or later; an older one keeps its own time limits. |
 | `TOKEN_USAGE_CAP` | The token limit per run, in million tokens: the most model tokens, input and output, one run may use. Default 200 million; leave it empty for the default. A number above 0, such as `500` or `0.5`. EVE saves it in the `.env` file as the full number (`500` is `TOKEN_USAGE_CAP=500000000`), so an existing file keeps working and shows in millions. When a run reaches it, bright-agent starts no new function and no new fix. The function already running still finishes fuzzing and triage, and findings not fixed yet stay **Open**. The card then says where the run stopped (see [Follow a run and read the results](#7-follow-a-run-and-read-the-results)). Needs bright-agent v0.1.104 or later. |
 | `FUZZER_DEPTH` | Multiplies the most executions each target may get. Default `1`. It is an upper bound: a target whose coverage stops growing is stopped sooner (see `FUZZER_PROBE_EXECS`). |
 | `FUZZER_PROBE_EXECS` | Executions every target gets before it may be stopped for flat coverage. Default `20000`. A stopped target still gets at least a quarter of its budget, and the next target starts sooner, so a run bound by its time limit reaches more functions. `0` runs every target to its full budget. |
@@ -299,6 +299,8 @@ Tokens are never shown on the page again: a saved token reads **(set)**. To chan
 | `RUN_MODE`, `BRIGHT_DEBUG` | Leave as they are unless Bright support asks. |
 
 ![Settings → Runs: FUZZER_DOCKER_CACHE_CAP at its default, 20gb](docs/images/settings-runs.png)
+
+![Settings → Runs: the Scan time limit row set to 480 min (sample data)](docs/images/settings-scan-time-limit.png)
 
 ![Settings → Runs: TOKEN_USAGE_CAP set to 500 million tokens](docs/images/settings-token-limit.png)
 
@@ -352,12 +354,13 @@ Below the check, **EVE log** shows what EVE itself is doing: startup, tool and u
 
 3. Review the **New run** dialog and press **Start run**:
 
-   <img src="docs/images/new-run.png" alt="The New run dialog with Reasoning effort High and a SARIF file attached" width="560">
+   <img src="docs/images/new-run.png" alt="The New run dialog with Reasoning effort High and a Time limit of 90 min" width="560">
 
    - **Name**: how the run appears in the list. You can rename a run at any time, even while it runs.
    - **Fix findings**: when on, EVE also writes a fix for each finding and checks that the fix holds. When off, it only reports.
    - **Reasoning effort**: how hard the scan model thinks (`AI_REASONING_EFFORT`). Model default, Low, Medium, High (the default), XHigh or Max. Higher thinks longer and costs more. **Model default** uses `AI_REASONING_EFFORT` from `.env` when set, otherwise medium on OpenAI reasoning models and the model's own default on Claude. A level the model lacks runs at the nearest one it has. Change the default under **Settings → Runs**.
    - **Guidance** (optional): plain-language hints for this run, such as *"focus on the packet parsers in `src/net/`, skip the CLI, build with `./configure --disable-gui`"*. It is saved as `BRIGHT_STAR.md` for the run.
+   - **Time limit** (optional): minutes for this run. Empty uses the **Scan time limit** in Settings > Runs, shown in the field; `0` is no limit for this run.
    - **SAST validation** (optional): attach a SARIF file from your static-analysis tool. See [step 8](#8-validate-sast-results-optional).
 
 **Run from a repository link.** With `REPO_ACCESS_TOKEN` set, the Runs page also shows a **Run from a repository link** box. Paste a GitHub, GitLab, Azure DevOps or Bitbucket URL. EVE clones it and fuzzes the whole repository. With **Fix findings** on, it opens a pull request with the fixes.
@@ -378,7 +381,9 @@ Each run in progress is a tile under **In progress**: its name, the function it 
 
 Click a tile to open the full card. It shows how many targets EVE picked and how many are done, which one it is fuzzing, the findings so far, how long it has run, how many model tokens it has used, and how much disk the run takes. The steps along the top go from **Identifying tech stack** to **Report**. Harnesses are built ahead of the run: while EVE fuzzes and triages one target, it builds the next targets' harnesses. When a target is done and the next harness is not ready yet, the card shows the next target at **harness** until it is, then **fuzz**.
 
-A run stopped by the token limit says so on its card, for example **Stopped at the token limit (200M): 23 of 89 functions fuzzed**, or **Fixing stopped at the token limit (200M): 3 of 7 findings fixed** when only fixes were left. **Change it in Settings > Runs** opens `TOKEN_USAGE_CAP`.
+A run stopped by the token limit says so on its card, for example **Stopped at the token limit (200M): 23 of 89 functions fuzzed**, or **Fixing stopped at the token limit (200M): 3 of 7 findings fixed** when only fixes were left. **Change it in Settings > Runs** opens `TOKEN_USAGE_CAP`. A run stopped by the scan time limit reads the same way, for example **Stopped at the scan time limit (480 min): 23 of 40 functions fuzzed**, and the link opens **Scan time limit**. **A campaign stopped: no progress for 30 min.** means one function's fuzzing stopped advancing and was ended; the run went on with the rest.
+
+![A finished run card stopped at the scan time limit, with the link to Settings > Runs (sample data)](docs/images/run-card-time-limit.png)
 
 ![An open run card mid-run: target 3 of 10, two findings so far (sample data)](docs/images/run-card.png)
 
@@ -405,31 +410,35 @@ Click the card to open the run's full view. Its **Functions** list shows each fu
 **Why a target was not fuzzed.** A run reports each target's outcome: fuzzed, failed, or a setup error when a harness built but never reached the target. A target that could not be harnessed comes with the one-line reason, the same reason the run log gives, instead of only counting towards "could not be harnessed" in the closing line (bright-agent v0.1.107 or later).
 
 - **Stop** ends the run.
-- The **⋯** menu has **Rename**, **Download logs** (every log of the run as one zip, to send to Bright support), **Open report**, **Fixes (patch)** when fixes were on, **Restart run**, and, while they apply, **Skip target** (stop fuzzing this function only: its row in the Functions list then reads *stopped early by user*, and its findings so far are still triaged) and **Skip fixes** (end the fix stage, keep the fixes already validated).
+- The **⋯** menu has **Rename**, **Download logs** (every log of the run as one zip, to send to Bright support; its `build.log` holds the harness builds, the run log's `[build]` lines), **Open report**, **Fixes (patch)** when fixes were on, **Restart run**, and, while they apply, **Skip target** (stop fuzzing this function only: its row in the Functions list then reads *stopped early by user*, and its findings so far are still triaged) and **Skip fixes** (end the fix stage, keep the fixes already validated).
 
 ### The life line
 
 The run EVE is showing, the one you opened or the tile you picked, draws a **life line**: the tree of inputs the search has grown for the function it is fuzzing now. It needs **bright-agent v0.1.105 or later**, which EVE pulls by itself; an older agent shows the run card without it.
 
-The seed set is the root at the foot, with the coverage the seeds already had. Each limb above it is descent: an input sits one step further out than the input it was mutated from. There is no time axis. Where a dot sits says what it came from, not when it arrived.
+The seed set is the bright point at the centre, with the coverage the seeds already had. Each tendril grows out from it in its own direction: every generation is one fixed step further out than the input it was mutated from, so a shallow search stays a small tree near the centre. There is no time axis. Where a dot sits says what it came from, not when it arrived.
 
-![The life line of a run in progress: the tree of the function being fuzzed, with its trunks, forks and leaf clusters (sample run on public targets)](docs/images/life-line.png)
+![The life line of a run in progress: the tree of the function being fuzzed, growing out from the seed set at the centre (sample run on public targets)](docs/images/life-line.png)
 
 Reading it:
 
-- A **trunk** is one lineage of inputs, in its own flat colour. The six lineages that have found the most code get a colour each; everything else stays grey.
-- A limb's **thickness** is the code everything above it has found, so the productive lines of descent are the thick ones and the tips are hairlines.
-- A **larger circle** is a fork, where one input's descendants split, labelled with the new code edges found under it (`+48 new edges`). Only the biggest forks are labelled, and a label that would land on another is left off rather than stacked.
-- A **dot** is an input the search kept; a bigger dot found more code at once. The newest inputs sit in small clusters around the fork they came from.
-- A **diamond** is a finding, on the input that caused it.
-- **Grey** is an input the engine has pruned, or a lineage that has stopped finding code. The quiet lineages that never earned a trunk sit as a small grey mass at the foot, with their count on its label (`275 other lineages, 273 quiet`).
+- A **tendril** is one lineage of inputs, in its own neon colour. Each living lineage has a colour, shifting a little as it grows outward.
+- Branches never cross: each lineage gets a share of the circle by how many tips it has, and a chain of single children is one smooth limb with its dots on it. A very long chain packs its later steps closer together, so it cannot set the scale for the whole tree. The tree is scaled to fill the card.
+- A limb glows brighter and a little thicker the more code everything above it has found, relative to this run's biggest lineage.
+- A **glowing dot** is a fork whose inputs found 3 or more new code edges between them. The biggest forks are labelled with that count (`+48 new edges`) at the outer end of their branch; at most three labels show, and one that would land on another is left off.
+- The **small rings** at the ends are the newest inputs of each branch.
+- A **magenta dot** is a finding, on the input that caused it. It arrives with one short ring.
+- **Dim** is an input the engine has pruned, or a lineage that has stopped finding code. A lineage that has just gone quiet stays drawn, dim and short, for about a minute, then fades out; the rest are only counted under the centre (`seed: 3,005 edges, 278 quiet lineages`). When every lineage has gone quiet, they are all drawn dimmed.
+- Motion says what is happening and nothing more: a new input grows out of its parent, the tree glides when it rearranges, the newest inputs are brighter for a few seconds, and the tips of lineages still finding code pulse slowly. A card where nothing changes does no work. With your system's **reduce motion** setting on, nothing moves.
 - Point at anything, or give the drawing keyboard focus and use the arrow keys, **Home**, **End** and **Escape**, and the top right of the card says what that input was: the edges it found, the run's coverage when it arrived, its lineage and generation, and the mutations behind it, such as `insert 2 bytes into t0` or `arith w45 +30`. Mutation labels name what was changed and how much, never any of the input's own bytes.
 
 A fork the hover calls **implied** is one the fuzzer could not name: its own parent had already left the kept history, so the drawing shows that the branch divided there without claiming which input did it. Everything else is the fuzzer's own chain.
 
 Around the drawing:
 
-- **RUN** shows the current target's own cycle, **harness → fuzz → triage**, and **BUILD** shows the harness being built ahead of it.
+- **RUN** shows the current target's own cycle, **harness → fuzz → triage**, and **BUILD** shows the harness being built: one for a target ahead (`xmlSAX2StartElementNs: building in background`, then `harness ready`), or, while the current target waits on its own, that one (`htmlParseDocument: building harness`). With neither it reads **Nothing building**.
+
+  ![RUN at the harness step and BUILD naming the current target's harness build (sample data)](docs/images/life-line-build.png)
 - **Targets** counts the functions identified and the harnesses built.
 - **This target's budget** is the executions this function has used of its limit. The tick on the ring is the quarter of the budget that an early stop never cuts.
 - **Last 60 s** is the run's throughput, CPU and memory as the container reports them. Each sample sits at the time the fuzzer took it and holds until the next one, so a slow target draws steps, not drops. When no sample has come for more than three of its usual intervals, the line ends in a faint dashed tail and the numbers dim: they are still the last real reading.
@@ -456,6 +465,10 @@ A finished run moves to **History**:
 Each finding shows its severity, a name that says what it is and where (`Path traversal in FileService.getFile`), and the source file. Security findings come first.
 
 A crash that came with a sanitizer report (AddressSanitizer, UndefinedBehaviorSanitizer, MemorySanitizer) is named by what the report says the bug is: its class, whether it was a read or a write, and the function in the target's code where it happened, plus the fuzzed function when that differs, for example `Heap-buffer-overflow READ in ImplApplyFilter (via PNGReader::Read)`. A crash with no sanitizer report keeps the `Crash in ...` name (bright-agent v0.1.107 or later).
+
+Such a finding also shows, beside its name, the file and line of that first frame in the target's code (`src/sprite.c:212`) rather than the fuzzed function's file. Opened, its **4 Fault** panel gives the sanitizer's one-line summary with that frame under it, the **found by** chip reads **sanitizer: ASan** (or UBSan, MSan), and the details gain a **Bug class** row, such as `global-buffer-overflow READ (ASan)`.
+
+![A finding named by its sanitizer report: bug class and access in the name, the bug's file and line beside it, the sanitizer line in Fault (sample data)](docs/images/finding-sanitizer.png)
 
 - **Robustness**: real bugs EVE found that triage judged not to be security issues, for example no trust boundary is crossed, the code is not reachable from untrusted input, or its caller recovers. The finding says why. A finding that is reachable only through an admin or privileged permission for that exact configuration is listed here too, with the reason "requires <permission> (<what it grants>)". Plain sign-in findings, ordinary view permissions and role escalation stay security findings. **Move to Robustness…** puts a finding there by hand.
 - False positives and harness defects (faults in the test harness EVE built, not in your code) are not shown in any list, count or report. They stay in the run's files and logs (**⋯ → Download logs**), so Bright support can still look at them.
