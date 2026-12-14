@@ -290,8 +290,7 @@ Tokens are never shown on the page again: a saved token reads **(set)**. To chan
 | **Fix findings**, **Default reasoning effort**, **Default guidance** | What the New run dialog starts with. You can change each one per run. |
 | `REPO_ACCESS_TOKEN` | Optional. Turns on runs from a repository link. A token for that host with read and write access to code and pull requests: a GitHub token, a GitLab access token (`api` and `write_repository`), an Azure DevOps PAT (Code and Pull Request Threads, read and write), or a Bitbucket access token or `username:app-password`. |
 | `BRIGHT_SCM_PLATFORM` | Optional. `github`, `gitlab`, `azure-devops` or `bitbucket`, for a self-hosted server whose name does not show which it is. |
-| `BRIGHT_CI_TIMEOUT_MINUTES` | The run's wall-clock budget. |
-| `BRIGHT_SCAN_TIME_LIMIT_MINUTES` | The scan time limit, in whole minutes from the start of the run. Leave it empty to keep bright-agent's own time limits. `0` means none: the run ends when every function has finished fuzzing, or at the token limit. A number stops the run that many minutes after it starts: no new function or fix starts, the function being fuzzed stops and is triaged, and a fix already running finishes. The log then says, for example, `[Fuzz] Stopped at the scan time limit (480 min): 17 target(s) not attempted`. With `0` or a number, a function whose fuzzing makes no progress for 30 minutes is stopped, and the run goes on with the rest: `[Fuzz] <target>: no progress for 30 min, stopping the fuzzer at 120,000 of 500,000 executions`. It replaces `BRIGHT_CI_TIMEOUT_MINUTES` and the other time limits on fuzzing. Needs bright-agent v0.1.107 or later. |
+| **Scan time limit** (`BRIGHT_SCAN_TIME_LIMIT_MINUTES`) | Whole minutes from the start of a run. Empty is **Off**, the default: no clock ends a run, which ends when every function has finished fuzzing, or at the token limit. A number stops the run that many minutes after it starts: no new function or fix starts, the function being fuzzed stops and is triaged, and a fix already running finishes. The card then says where it stopped, and the log says, for example, `[Fuzz] Stopped at the scan time limit (480 min): 17 target(s) not attempted`. Either way, a function whose fuzzing makes no progress for 30 minutes is stopped, and the run goes on with the rest: `[Fuzz] <target>: no progress for 30 min, stopping the fuzzer at 120,000 of 500,000 executions`. A run can set its own in the New run dialog. It replaces `BRIGHT_CI_TIMEOUT_MINUTES` and the other time limits on fuzzing: a value set there in an older EVE is carried over once. Needs bright-agent v0.1.107 or later; an older one keeps its own time limits. |
 | `TOKEN_USAGE_CAP` | The token limit per run: the most model tokens, input and output, one run may use. Default 200,000,000; leave it empty for the default. A whole number above 0; you can type it with commas or spaces, such as `50,000,000`. When a run reaches it, bright-agent starts no new function and no new fix. The function already running still finishes fuzzing and triage, and findings not fixed yet stay **Open**. The card then says where the run stopped (see [Follow a run and read the results](#7-follow-a-run-and-read-the-results)). Needs bright-agent v0.1.104 or later. |
 | `FUZZER_DEPTH` | Multiplies the most executions each target may get. Default `1`. It is an upper bound: a target whose coverage stops growing is stopped sooner (see `FUZZER_PROBE_EXECS`). |
 | `FUZZER_PROBE_EXECS` | Executions every target gets before it may be stopped for flat coverage. Default `20000`. A stopped target still gets at least a quarter of its budget, and the next target starts sooner, so a run bound by its time limit reaches more functions. `0` runs every target to its full budget. |
@@ -300,6 +299,8 @@ Tokens are never shown on the page again: a saved token reads **(set)**. To chan
 | `RUN_MODE`, `BRIGHT_DEBUG` | Leave as they are unless Bright support asks. |
 
 ![Settings → Runs: FUZZER_DOCKER_CACHE_CAP at its default, 20gb](docs/images/settings-runs.png)
+
+![Settings → Runs: the Scan time limit row set to 480 min (sample data)](docs/images/settings-scan-time-limit.png)
 
 A value EVE cannot use is not saved: the field turns red, says why, and Save says **Not saved: see the highlighted field.** Nothing else from that section of the save is kept either.
 
@@ -351,12 +352,13 @@ Below the check, **EVE log** shows what EVE itself is doing: startup, tool and u
 
 3. Review the **New run** dialog and press **Start run**:
 
-   <img src="docs/images/new-run.png" alt="The New run dialog with Reasoning effort High and a SARIF file attached" width="560">
+   <img src="docs/images/new-run.png" alt="The New run dialog with Reasoning effort High and a Time limit of 90 min" width="560">
 
    - **Name**: how the run appears in the list. You can rename a run at any time, even while it runs.
    - **Fix findings**: when on, EVE also writes a fix for each finding and checks that the fix holds. When off, it only reports.
    - **Reasoning effort**: how hard the scan model thinks (`AI_REASONING_EFFORT`). Model default, Low, Medium, High (the default), XHigh or Max. Higher thinks longer and costs more. **Model default** uses `AI_REASONING_EFFORT` from `.env` when set, otherwise medium on OpenAI reasoning models and the model's own default on Claude. A level the model lacks runs at the nearest one it has. Change the default under **Settings → Runs**.
    - **Guidance** (optional): plain-language hints for this run, such as *"focus on the packet parsers in `src/net/`, skip the CLI, build with `./configure --disable-gui`"*. It is saved as `BRIGHT_STAR.md` for the run.
+   - **Time limit** (optional): minutes for this run. Empty uses the **Scan time limit** in Settings > Runs, shown in the field; `0` is no limit for this run.
    - **SAST validation** (optional): attach a SARIF file from your static-analysis tool. See [step 8](#8-validate-sast-results-optional).
 
 **Run from a repository link.** With `REPO_ACCESS_TOKEN` set, the Runs page also shows a **Run from a repository link** box. Paste a GitHub, GitLab, Azure DevOps or Bitbucket URL. EVE clones it and fuzzes the whole repository. With **Fix findings** on, it opens a pull request with the fixes.
@@ -377,7 +379,9 @@ Each run in progress is a tile under **In progress**: its name, the function it 
 
 Click a tile to open the full card. It shows how many targets EVE picked and how many are done, which one it is fuzzing, the findings so far, how long it has run, how many model tokens it has used, and how much disk the run takes. The steps along the top go from **Identifying tech stack** to **Report**. Harnesses are built ahead of the run: while EVE fuzzes and triages one target, it builds the next targets' harnesses. When a target is done and the next harness is not ready yet, the card shows the next target at **harness** until it is, then **fuzz**.
 
-A run stopped by the token limit says so on its card, for example **Stopped at the token limit (200M): 23 of 89 functions fuzzed**, or **Fixing stopped at the token limit (200M): 3 of 7 findings fixed** when only fixes were left. **Change it in Settings > Runs** opens `TOKEN_USAGE_CAP`.
+A run stopped by the token limit says so on its card, for example **Stopped at the token limit (200M): 23 of 89 functions fuzzed**, or **Fixing stopped at the token limit (200M): 3 of 7 findings fixed** when only fixes were left. **Change it in Settings > Runs** opens `TOKEN_USAGE_CAP`. A run stopped by the scan time limit reads the same way, for example **Stopped at the scan time limit (480 min): 23 of 40 functions fuzzed**, and the link opens **Scan time limit**. **A campaign stopped: no progress for 30 min.** means one function's fuzzing stopped advancing and was ended; the run went on with the rest.
+
+![A finished run card stopped at the scan time limit, with the link to Settings > Runs (sample data)](docs/images/run-card-time-limit.png)
 
 ![An open run card mid-run: target 3 of 10, two findings so far (sample data)](docs/images/run-card.png)
 
