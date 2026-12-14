@@ -403,7 +403,7 @@ Click the card to open the run's full view. Its **Functions** list shows each fu
 **Why a target was not fuzzed.** A run reports each target's outcome: fuzzed, failed, or a setup error when a harness built but never reached the target. A target that could not be harnessed comes with the one-line reason, the same reason the run log gives, instead of only counting towards "could not be harnessed" in the closing line (bright-agent v0.1.107 or later).
 
 - **Stop** ends the run.
-- The **⋯** menu has **Rename**, **Download logs** (every log of the run as one zip, to send to Bright support), **Open report**, **Fixes (patch)** when fixes were on, **Restart run**, and, while they apply, **Skip target** (stop fuzzing this function only: its row in the Functions list then reads *stopped early by user*, and its findings so far are still triaged) and **Skip fixes** (end the fix stage, keep the fixes already validated).
+- The **⋯** menu has **Rename**, **Download logs** (every log of the run as one zip, to send to Bright support; its `build.log` holds the harness builds, the run log's `[build]` lines), **Open report**, **Fixes (patch)** when fixes were on, **Restart run**, and, while they apply, **Skip target** (stop fuzzing this function only: its row in the Functions list then reads *stopped early by user*, and its findings so far are still triaged) and **Skip fixes** (end the fix stage, keep the fixes already validated).
 
 ### The life line
 
@@ -429,7 +429,9 @@ A fork the hover calls **implied** is one the fuzzer could not name: its own par
 
 Around the drawing:
 
-- **RUN** shows the current target's own cycle, **harness → fuzz → triage**, and **BUILD** shows the harness being built ahead of it.
+- **RUN** shows the current target's own cycle, **harness → fuzz → triage**, and **BUILD** shows the harness being built: one for a target ahead (`xmlSAX2StartElementNs: building in background`, then `harness ready`), or, while the current target waits on its own, that one (`htmlParseDocument: building harness`). With neither it reads **Nothing building**.
+
+  ![RUN at the harness step and BUILD naming the current target's harness build (sample data)](docs/images/life-line-build.png)
 - **Targets** counts the functions identified and the harnesses built.
 - **This target's budget** is the executions this function has used of its limit. The tick on the ring is the quarter of the budget that an early stop never cuts.
 - **Last 60 s** is the run's throughput, CPU and memory as the container reports them. Each sample sits at the time the fuzzer took it and holds until the next one, so a slow target draws steps, not drops. When no sample has come for more than three of its usual intervals, the line ends in a faint dashed tail and the numbers dim: they are still the last real reading.
@@ -456,6 +458,10 @@ A finished run moves to **History**:
 Each finding shows its severity, a name that says what it is and where (`Path traversal in FileService.getFile`), and the source file. Security findings come first.
 
 A crash that came with a sanitizer report (AddressSanitizer, UndefinedBehaviorSanitizer, MemorySanitizer) is named by what the report says the bug is: its class, whether it was a read or a write, and the function in the target's code where it happened, plus the fuzzed function when that differs, for example `Heap-buffer-overflow READ in ImplApplyFilter (via PNGReader::Read)`. A crash with no sanitizer report keeps the `Crash in ...` name (bright-agent v0.1.107 or later).
+
+Such a finding also shows, beside its name, the file and line of that first frame in the target's code (`src/sprite.c:212`) rather than the fuzzed function's file. Opened, its **4 Fault** panel gives the sanitizer's one-line summary with that frame under it, the **found by** chip reads **sanitizer: ASan** (or UBSan, MSan), and the details gain a **Bug class** row, such as `global-buffer-overflow READ (ASan)`.
+
+![A finding named by its sanitizer report: bug class and access in the name, the bug's file and line beside it, the sanitizer line in Fault (sample data)](docs/images/finding-sanitizer.png)
 
 - **Robustness**: real bugs EVE found that triage judged not to be security issues, for example no trust boundary is crossed, the code is not reachable from untrusted input, or its caller recovers. The finding says why. A finding that is reachable only through an admin or privileged permission for that exact configuration is listed here too, with the reason "requires <permission> (<what it grants>)". Plain sign-in findings, ordinary view permissions and role escalation stay security findings. **Move to Robustness…** puts a finding there by hand.
 - False positives and harness defects (faults in the test harness EVE built, not in your code) are not shown in any list, count or report. They stay in the run's files and logs (**⋯ → Download logs**), so Bright support can still look at them.
