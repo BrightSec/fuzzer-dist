@@ -222,7 +222,7 @@ The left-hand bar has five sections:
 | --- | --- |
 | **Dashboard** | Totals across all your runs, and the most severe open findings. |
 | **Runs** | Start new runs and watch the ones in progress. |
-| **History** | Finished runs and every finding they produced. |
+| **History** | Every run on one line each: search, filter and tag them, and open one for its findings. |
 | **Lab** | Hands-on shells and a Lab AI for working a finding. |
 | **Settings** | Accounts, models, run defaults, network, remote access, tools and the system check. |
 
@@ -373,6 +373,7 @@ Below the check, **EVE log** shows what EVE itself is doing: startup, tool and u
    <img src="docs/images/new-run.png" alt="The New run dialog with Reasoning effort High and a Time limit of 90 min" width="560">
 
    - **Name**: how the run appears in the list. You can rename a run at any time, even while it runs.
+   - **Tags** (optional): labels for finding the run later in **History**, such as `BrokenCrystals` or `nightly`. Type to pick an existing tag or create one; a run can have up to 10. A name like `Demo Bounty - orb-core` offers `Demo Bounty` as a tag.
    - **Fix findings**: when on, EVE also writes a fix for each finding and checks that the fix holds. When off, it only reports.
    - **Reasoning effort**: how hard the scan model thinks (`AI_REASONING_EFFORT`). Model default, Low, Medium, High (the default), XHigh or Max. Higher thinks longer and costs more. **Model default** uses `AI_REASONING_EFFORT` from `.env` when set, otherwise medium on OpenAI reasoning models and the model's own default on Claude. A level the model lacks runs at the nearest one it has. Change the default under **Settings → Runs**.
    - **Guidance** (optional): plain-language hints for this run, such as *"focus on the packet parsers in `src/net/`, skip the CLI, build with `./configure --disable-gui`"*. It is saved as `BRIGHT_STAR.md` for the run.
@@ -474,9 +475,20 @@ A run that finds no application code to fuzz does not pretend to have run: the c
 
 ### When it finishes
 
-A finished run moves to **History**:
+A finished run moves to **History**, one line per run: status, name, tags, Critical / High / Medium / Low findings, targets done, how long it ran and when it started.
 
-![Finished runs on the History page, with their security findings and the Robustness group](docs/images/results.png)
+![The History page: one line per run, grouped by day, with search, filter chips and tags (sample data)](docs/images/history.png)
+
+- **Find a run**: type in the search box (press `/` to jump there) to match names, and narrow with the chips: status, **With findings** or **C+H only**, **Today**, **7 d** or **30 d**, and **Tag**. Sort by newest, most findings, longest or most disk. The filters stay in the page's address, so a link or a reload keeps them.
+- **By day** or **By tag**: by tag, each tag is a group you can fold, with its run count and summed findings; a run with two tags is in both, and runs with none are under **Untagged**.
+- **Hover a run** (or focus it with the keyboard) for its tokens, disk use, mode, effort and why it stopped. Its **⋯** menu has **Live log**, **Open report**, **Edit tags**, **Rename**, **Download logs** and **Delete**.
+- **Tag runs**: from a run's **⋯ → Edit tags**, or **Select**, tick runs and use **Tags**. When several runs share a name prefix (`Demo Bounty - orb-core`, `Demo Bounty - orb-node`), History offers **Tag 12 runs as Demo Bounty**; nothing is tagged until you click it. Tags are kept in each run's own folder, so deleting a run deletes its tags.
+
+![Runs grouped by tag, with Untagged last (sample data)](docs/images/history-tags.png)
+
+Click a run to open it with its findings:
+
+![A finished run's security findings and the Robustness group](docs/images/results.png)
 
 Each finding shows its severity, a name that says what it is and where (`Path traversal in FileService.getFile`), and the source file. Security findings come first.
 
@@ -692,7 +704,7 @@ Everything lives in the data folder, `~/.bright-workspace` by default:
 | `bin/` | The workspace, fuzzer and agent binaries in use |
 | `workspace.log` | The workspace's own log |
 
-Delete runs you no longer need from **History** (one at a time, or **Select all** then **Delete selected**). When the last active run ends, EVE also removes the Docker containers, images and volumes that its runs created.
+Delete runs you no longer need from **History** (a run's **⋯ → Delete**, or **Select**, tick runs, then **Delete**). When the last active run ends, EVE also removes the Docker containers, images and volumes that its runs created.
 
 ### Disk almost full
 
