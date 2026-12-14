@@ -300,6 +300,8 @@ Tokens are never shown on the page again: a saved token reads **(set)**. To chan
 
 ![Settings → Runs: FUZZER_DOCKER_CACHE_CAP at its default, 20gb](docs/images/settings-runs.png)
 
+![Settings → Runs: the Scan time limit row set to 480 min (sample data)](docs/images/settings-scan-time-limit.png)
+
 A value EVE cannot use is not saved: the field turns red, says why, and Save says **Not saved: see the highlighted field.** Nothing else from that section of the save is kept either.
 
 ### Network
@@ -350,7 +352,7 @@ Below the check, **EVE log** shows what EVE itself is doing: startup, tool and u
 
 3. Review the **New run** dialog and press **Start run**:
 
-   <img src="docs/images/new-run.png" alt="The New run dialog with Reasoning effort High and a SARIF file attached" width="560">
+   <img src="docs/images/new-run.png" alt="The New run dialog with Reasoning effort High and a Time limit of 90 min" width="560">
 
    - **Name**: how the run appears in the list. You can rename a run at any time, even while it runs.
    - **Fix findings**: when on, EVE also writes a fix for each finding and checks that the fix holds. When off, it only reports.
@@ -378,6 +380,8 @@ Each run in progress is a tile under **In progress**: its name, the function it 
 Click a tile to open the full card. It shows how many targets EVE picked and how many are done, which one it is fuzzing, the findings so far, how long it has run, how many model tokens it has used, and how much disk the run takes. The steps along the top go from **Identifying tech stack** to **Report**. Harnesses are built ahead of the run: while EVE fuzzes and triages one target, it builds the next targets' harnesses. When a target is done and the next harness is not ready yet, the card shows the next target at **harness** until it is, then **fuzz**.
 
 A run stopped by the token limit says so on its card, for example **Stopped at the token limit (200M): 23 of 89 functions fuzzed**, or **Fixing stopped at the token limit (200M): 3 of 7 findings fixed** when only fixes were left. **Change it in Settings > Runs** opens `TOKEN_USAGE_CAP`. A run stopped by the scan time limit reads the same way, for example **Stopped at the scan time limit (480 min): 23 of 40 functions fuzzed**, and the link opens **Scan time limit**. **A campaign stopped: no progress for 30 min.** means one function's fuzzing stopped advancing and was ended; the run went on with the rest.
+
+![A finished run card stopped at the scan time limit, with the link to Settings > Runs (sample data)](docs/images/run-card-time-limit.png)
 
 ![An open run card mid-run: target 3 of 10, two findings so far (sample data)](docs/images/run-card.png)
 
