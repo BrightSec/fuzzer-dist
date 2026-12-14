@@ -404,20 +404,20 @@ Click the card to open the run's full view. Its **Functions** list shows each fu
 
 The run EVE is showing, the one you opened or the tile you picked, draws a **life line**: the tree of inputs the search has grown for the function it is fuzzing now. It needs **bright-agent v0.1.105 or later**, which EVE pulls by itself; an older agent shows the run card without it.
 
-The seed set is the root at the foot, with the coverage the seeds already had. Each limb above it is descent: every generation is one fixed step further out than the input it was mutated from, so a shallow search stays a short tree near the root. There is no time axis. Where a dot sits says what it came from, not when it arrived.
+The seed set is the bright point at the centre, with the coverage the seeds already had. Each tendril grows out from it in its own direction: every generation is one fixed step further out than the input it was mutated from, so a shallow search stays a small tree near the centre. There is no time axis. Where a dot sits says what it came from, not when it arrived.
 
-![The life line of a run in progress: the tree of the function being fuzzed, with its trunks and forks (sample run on public targets)](docs/images/life-line.png)
+![The life line of a run in progress: the tree of the function being fuzzed, growing out from the seed set at the centre (sample run on public targets)](docs/images/life-line.png)
 
 Reading it:
 
-- A **trunk** is one lineage of inputs, in its own flat colour. The six living lineages that have found the most code get a colour each.
-- Branches never cross: each lineage gets a share of the canopy by how many tips it has, and a chain of single children is one straight limb with its dots on it. A very long chain packs its later steps closer together, so it cannot set the scale for the whole tree.
-- A limb's **thickness** is the code everything above it has found, relative to this run's biggest lineage, so a run that has found little stays thin.
-- A **circle** is a fork, where one input's descendants split and found 3 or more new code edges between them. The biggest forks are labelled with that count (`+48 new edges`), and a label that would land on another is left off rather than stacked. A fork that found less is a plain dot.
-- A **dot** is an input the search kept; a bigger dot found more code at once.
-- A **diamond** is a finding, on the input that caused it. It arrives with one short ring.
-- **Grey** is an input the engine has pruned, or a lineage that has stopped finding code; it fades to grey over a few seconds. The biggest quiet lineages stay drawn, packed short below the living tree, and the rest are counted under the root (`278 quiet lineages`).
-- Motion says what is happening and nothing more: a new input grows out of its parent, the tree glides when it rearranges, the newest inputs are brighter for a few seconds, and the tips of lineages still finding code breathe slowly. With your system's **reduce motion** setting on, nothing moves.
+- A **tendril** is one lineage of inputs, in its own neon colour. Each living lineage has a colour, shifting a little as it grows outward.
+- Branches never cross: each lineage gets a share of the circle by how many tips it has, and a chain of single children is one smooth limb with its dots on it. A very long chain packs its later steps closer together, so it cannot set the scale for the whole tree. The tree is scaled to fill the card.
+- A limb glows brighter and a little thicker the more code everything above it has found, relative to this run's biggest lineage.
+- A **glowing dot** is a fork whose inputs found 3 or more new code edges between them. The biggest forks are labelled with that count (`+48 new edges`) at the outer end of their branch; at most three labels show, and one that would land on another is left off.
+- The **small rings** at the ends are the newest inputs of each branch.
+- A **magenta dot** is a finding, on the input that caused it. It arrives with one short ring.
+- **Dim** is an input the engine has pruned, or a lineage that has stopped finding code. A lineage that has just gone quiet stays drawn, dim and short, for about a minute, then fades out; the rest are only counted under the centre (`seed: 3,005 edges, 278 quiet lineages`). When every lineage has gone quiet, they are all drawn dimmed.
+- Motion says what is happening and nothing more: a new input grows out of its parent, the tree glides when it rearranges, the newest inputs are brighter for a few seconds, and the tips of lineages still finding code pulse slowly. A card where nothing changes does no work. With your system's **reduce motion** setting on, nothing moves.
 - Point at anything, or give the drawing keyboard focus and use the arrow keys, **Home**, **End** and **Escape**, and the top right of the card says what that input was: the edges it found, the run's coverage when it arrived, its lineage and generation, and the mutations behind it, such as `insert 2 bytes into t0` or `arith w45 +30`. Mutation labels name what was changed and how much, never any of the input's own bytes.
 
 A fork the hover calls **implied** is one the fuzzer could not name: its own parent had already left the kept history, so the drawing shows that the branch divided there without claiming which input did it. Everything else is the fuzzer's own chain.
