@@ -291,7 +291,7 @@ Tokens are never shown on the page again: a saved token reads **(set)**. To chan
 | `REPO_ACCESS_TOKEN` | Optional. Turns on runs from a repository link. A token for that host with read and write access to code and pull requests: a GitHub token, a GitLab access token (`api` and `write_repository`), an Azure DevOps PAT (Code and Pull Request Threads, read and write), or a Bitbucket access token or `username:app-password`. |
 | `BRIGHT_SCM_PLATFORM` | Optional. `github`, `gitlab`, `azure-devops` or `bitbucket`, for a self-hosted server whose name does not show which it is. |
 | `BRIGHT_CI_TIMEOUT_MINUTES` | The run's wall-clock budget. |
-| `TOKEN_USAGE_CAP` | The token limit per run: the most model tokens, input and output, one run may use. Default 200,000,000; leave it empty for the default. A whole number above 0; you can type it with commas or spaces, such as `50,000,000`. When a run reaches it, bright-agent starts no new function and no new fix. The function already running still finishes fuzzing and triage, and findings not fixed yet stay **Open**. The card then says where the run stopped (see [Follow a run and read the results](#7-follow-a-run-and-read-the-results)). Needs bright-agent v0.1.104 or later. |
+| `TOKEN_USAGE_CAP` | The token limit per run, in million tokens: the most model tokens, input and output, one run may use. Default 200 million; leave it empty for the default. A number above 0, such as `500` or `0.5`. EVE saves it in the `.env` file as the full number (`500` is `TOKEN_USAGE_CAP=500000000`), so an existing file keeps working and shows in millions. When a run reaches it, bright-agent starts no new function and no new fix. The function already running still finishes fuzzing and triage, and findings not fixed yet stay **Open**. The card then says where the run stopped (see [Follow a run and read the results](#7-follow-a-run-and-read-the-results)). Needs bright-agent v0.1.104 or later. |
 | `FUZZER_DEPTH` | Multiplies the most executions each target may get. Default `1`. It is an upper bound: a target whose coverage stops growing is stopped sooner (see `FUZZER_PROBE_EXECS`). |
 | `FUZZER_PROBE_EXECS` | Executions every target gets before it may be stopped for flat coverage. Default `20000`. A stopped target still gets at least a quarter of its budget, and the next target starts sooner, so a run bound by its time limit reaches more functions. `0` runs every target to its full budget. |
 | `FUZZER_MAX_SERVICES` | For an archive of several services side by side, the most services searched for functions, those with the most source. Default `10`. See [Start a run](#6-start-a-run). |
@@ -299,6 +299,8 @@ Tokens are never shown on the page again: a saved token reads **(set)**. To chan
 | `RUN_MODE`, `BRIGHT_DEBUG` | Leave as they are unless Bright support asks. |
 
 ![Settings → Runs: FUZZER_DOCKER_CACHE_CAP at its default, 20gb](docs/images/settings-runs.png)
+
+![Settings → Runs: TOKEN_USAGE_CAP set to 500 million tokens](docs/images/settings-token-limit.png)
 
 A value EVE cannot use is not saved: the field turns red, says why, and Save says **Not saved: see the highlighted field.** Nothing else from that section of the save is kept either.
 
