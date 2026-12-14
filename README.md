@@ -409,6 +409,10 @@ Click the card to open the run's full view. Its **Functions** list shows each fu
 
 **Why a target was not fuzzed.** A run reports each target's outcome: fuzzed, failed, or a setup error when a harness built but never reached the target. A target that could not be harnessed comes with the one-line reason, the same reason the run log gives, instead of only counting towards "could not be harnessed" in the closing line (bright-agent v0.1.107 or later).
 
+In the **Functions** list, a function that could not be harnessed says why under its name: *Turn limit 200/200*, *Time limit 20 min (model time)*, *Wall-clock ceiling 60 min*, *No progress (same build error)*, *Probe crashed (sanitizer)*, *Build failed*, *Setup error*, *Content filter*, *Model error* or *Token cap*, followed by the number of tries. Point at it for the full reason and the turns and minutes used. Any other cause shows the reason itself. The list's heading counts the functions fuzzed and failed (bright-agent v0.1.108 or later; *No progress* from v0.1.109).
+
+![The Functions list with a failure reason under each failed function (sample data)](docs/images/functions-failure-reasons.png)
+
 - **Stop** ends the run.
 - The **⋯** menu has **Rename**, **Download logs** (every log of the run as one zip, to send to Bright support; its `build.log` holds the harness builds, the run log's `[build]` lines), **Open report**, **Fixes (patch)** when fixes were on, **Restart run**, and, while they apply, **Skip target** (stop fuzzing this function only: its row in the Functions list then reads *stopped early by user*, and its findings so far are still triaged) and **Skip fixes** (end the fix stage, keep the fixes already validated).
 
