@@ -387,7 +387,7 @@ Click the card to open the run's full view. Its **Functions** list shows each fu
 ![The Functions list of a run: a language tag and file per function (sample data)](docs/images/functions-list.png)
 
 - **Functions (N)** lists every function EVE picked, in the order it fuzzes them. A small tag before each name gives its language (C++, C, Python, Java, Kotlin, Go, JS/TS, Rust, PHP, Ruby, C# or Crystal), as bright-agent reports it or, failing that, from the file's extension. A `.h` file or an unknown extension gets no tag. Each row's source file fills in as soon as the functions are identified, before any harness is built. For an archive of several services, the path starts with the service's folder, shown brighter.
-- **Live log** shows the run's detailed log as it happens, in two tabs: **run** (fuzzing and triage, one target at a time) and **build** (the harness builds).
+- **Live log** shows the run's detailed log as it happens, in two tabs: **run** (fuzzing and triage, one target at a time) and **build** (the harness builds). In the log file itself (**⋯ → Download logs**), each line carries its stream right after the timestamp, `[run]` or `[build]`, and the run keeps one log: there is no separate background log any more (bright-agent v0.1.107 or later).
 
   ![The live log on a run card: the run tab, with the build tab beside it (sample data)](docs/images/live-log.png)
 
@@ -396,6 +396,8 @@ Click the card to open the run's full view. Its **Functions** list shows each fu
   - `[Fuzz] Service orders-service (Java, Spring (service: orders-service)): 7 target(s), 80,792 tokens` is one line per service of a multi-service archive: the service's folder, then its detected stack (which names the service again), then what its search found and cost. A service with `0 target(s)` is one where EVE found nothing to fuzz, such as a configuration server.
   - `[Egress] blocked ...` and `[Egress] not enforced ...` lines are network access the run refused or could not restrict; see [Network egress during fuzzing](#network-egress-during-fuzzing).
   - `[Fuzz] <function>: stopping early at 52,000 of 200,000 executions: coverage flat at 41 code edge(s) …` means the function's coverage stopped growing, so EVE ended its run and moved on to the next one. The fuzzer then prints `note: stopped by signal at N of M executions; the counts above are the partial run` (`note: stopped by signal at N executions; the counts above are the partial run` when the run has no execution limit): the run ended on EVE's signal, and its counts cover the executions done until then. It is not an error.
+
+**Why a target was not fuzzed.** A run reports each target's outcome: fuzzed, failed, or a setup error when a harness built but never reached the target. A target that could not be harnessed comes with the one-line reason, the same reason the run log gives, instead of only counting towards "could not be harnessed" in the closing line (bright-agent v0.1.107 or later).
 
 - **Stop** ends the run.
 - The **⋯** menu has **Rename**, **Download logs** (every log of the run as one zip, to send to Bright support), **Open report**, **Fixes (patch)** when fixes were on, **Restart run**, and, while they apply, **Skip target** (stop fuzzing this function only: its row in the Functions list then reads *stopped early by user*, and its findings so far are still triaged) and **Skip fixes** (end the fix stage, keep the fixes already validated).
@@ -448,6 +450,8 @@ A finished run moves to **History**:
 
 Each finding shows its severity, a name that says what it is and where (`Path traversal in FileService.getFile`), and the source file. Security findings come first.
 
+A crash that came with a sanitizer report (AddressSanitizer, UndefinedBehaviorSanitizer, MemorySanitizer) is named by what the report says the bug is: its class, whether it was a read or a write, and the function in the target's code where it happened, plus the fuzzed function when that differs, for example `Heap-buffer-overflow READ in ImplApplyFilter (via PNGReader::Read)`. A crash with no sanitizer report keeps the `Crash in ...` name (bright-agent v0.1.107 or later).
+
 - **Robustness**: real bugs EVE found that triage judged not to be security issues, for example no trust boundary is crossed, the code is not reachable from untrusted input, or its caller recovers. The finding says why. A finding that is reachable only through an admin or privileged permission for that exact configuration is listed here too, with the reason "requires <permission> (<what it grants>)". Plain sign-in findings, ordinary view permissions and role escalation stay security findings. **Move to Robustness…** puts a finding there by hand.
 - False positives and harness defects (faults in the test harness EVE built, not in your code) are not shown in any list, count or report. They stay in the run's files and logs (**⋯ → Download logs**), so Bright support can still look at them.
 
@@ -491,6 +495,8 @@ Below the Summary come any edits and attachments from the Lab, the details (Impa
 The attack path is how the fuzzer reached the input that broke the code. It starts at the function's entry with its seed. Each rise is a discovery that reached new code, labelled with the mutation that did it. A flat stretch marked **stuck** is the search trying without getting further. A thin curve ending in ✕ is a dead end. The last point is the fault. Click a Summary panel to light up its steps on the path, or click a step to light up its panel. **Show steps** lists every step as text.
 
 After the attack path come the **Assessment**, **Reachable from**, **Attacker controls**, **Exploitability**, **Reproduce** (the exact input as a copy-paste command), the payload bytes and the harness output.
+
+**Reproducer file.** A finding that came with input bytes names the file that reproduces it, as a path inside the run's own report directory. The file holds exactly the bytes the fuzzer fed the target, so it can be replayed without decoding anything out of the report. A finding whose payload cannot be named that way, because the run kept no report directory, shows no path; it never shows a path on the host outside the report (bright-agent v0.1.107 or later).
 
 Some targets pick their decoder from a value that arrives with the data, such as a content type or format name. For these, the fuzzer varies that value too, and the input in **Payload (base64)** and **Reproduce** decodes to one small multipart frame (its lines end in CRLF):
 
