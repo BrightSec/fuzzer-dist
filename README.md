@@ -10,7 +10,7 @@
   <img alt="Platform" src="https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows%20(WSL%202)-0ea5e9">
 </p>
 
-![The EVE dashboard: confirmed findings across runs, the path from faults to findings, and the most severe open findings (sample data, EVE v0.57.96)](docs/images/dashboard.png)
+![The EVE dashboard: confirmed findings across runs, the path from faults to findings, and the most severe open findings (sample data, EVE v0.62.0)](docs/images/dashboard.png)
 
 This repository hosts the released binaries. There is no source code here.
 
@@ -23,7 +23,7 @@ This repository hosts the released binaries. There is no source code here.
 
 Each file ships with a `.sha256` checksum file.
 
-> The screenshots in this README show sample data: [BrokenCrystals](https://github.com/NeuraLegion/brokencrystals), [DVWA](https://github.com/digininja/DVWA), [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) and OpenSSL 1.0.1f (Heartbleed, fixed in 2014). This guide and its screenshots match EVE v0.57.96, the release it ships with.
+> The screenshots in this README show sample data: [BrokenCrystals](https://github.com/NeuraLegion/brokencrystals), [DVWA](https://github.com/digininja/DVWA), [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) and OpenSSL 1.0.1f (Heartbleed, fixed in 2014); the Dashboard, Runs, History and Lab screenshots use made-up project names. This guide matches EVE v0.62.0, the release it ships with; some screenshots are from earlier releases.
 
 ---
 
@@ -32,7 +32,7 @@ Each file ships with a `.sha256` checksum file.
 About five minutes of setup. After that, a run goes on by itself.
 
 1. **Install.** Download the workspace for your system, check it, and run `./workspace-<os>-<arch> --install`, then `bright-workspace`. On Windows, start Docker Desktop and run the one-line installer in PowerShell. See [Download](#2-download) and [Install](#3-install).
-2. **Open EVE** at <http://127.0.0.1:8790> (on Windows, <http://localhost:8790>). Until the Bright license and Inference checks pass, a **Finish setup** checklist shows at the top of every page, and runs cannot start. **Fix in Settings** takes you to the field to fill in, under **Settings → Bright & AI**.
+2. **Open EVE** at <http://127.0.0.1:8790> (on Windows, <http://localhost:8790>). Until the Bright license and Inference checks pass, a **Finish setup** checklist shows on the Dashboard, the Runs page links to Settings instead of the upload box, and runs cannot start. **Fix in Settings** takes you to the field to fill in, under **Settings → Bright & AI**.
 3. **Add your keys.** Paste a Bright API key into `BRIGHT_TOKEN`. A personal, organization or project key works, as long as it has the `projects:read` scope. Add your model: `INFERENCE_TOKEN` and `AI_MODEL` (type the model's name, for example `gpt-6-luna`), and `INFERENCE_URL` unless you use OpenAI. Press **Save settings**.
 
    ![Settings → Bright & AI the first time EVE opens: nothing set yet](docs/images/settings-first-open.png)
@@ -287,7 +287,7 @@ The left-hand bar has five sections:
 | **Lab** | Hands-on shells and a Lab AI for working a finding. |
 | **Settings** | Accounts, models, run defaults, network, remote access, tools and the system check. |
 
-Until the Bright license and Inference checks pass, a **Finish setup** checklist shows at the top of every page, and runs cannot start.
+Until the Bright license and Inference checks pass, a **Finish setup** checklist shows on the Dashboard, the Runs page links to Settings instead of the upload box, and runs cannot start.
 
 The top bar shows how busy this machine is: **CPU**, **RAM** and **Disk** (the disk that holds your runs), plus a **Docker** chip when Docker keeps its data on another local disk. RAM and disk chips turn amber at 80% and red at 90%. The CPU chip turns amber at 90% and never red: a busy machine only makes runs slower. Hover over one, or focus it with the keyboard, for the details.
 
@@ -298,7 +298,11 @@ The top bar shows how busy this machine is: **CPU**, **RAM** and **Disk** (the d
 
 When a disk chip reaches 90%, see [Disk almost full](#disk-almost-full).
 
-Hover over an icon in the left-hand bar to see its name. Below it, **Byte calculator** and **Reference** (sanitizer and error terms) open a side panel. Terms with a **?** in logs and findings link to the same reference.
+The left-hand bar widens to show each section's name when you point at it or move into it with the keyboard. At its foot, **Byte calculator** and **Reference** (sanitizer and error terms) open a side panel, and **Versions** shows the builds in use. Terms with a **?** in logs and findings link to the same reference.
+
+**Light or dark.** EVE opens in its dark theme. **Settings → Appearance** switches it to **Light**, and **Keep sidebar open** keeps the left-hand bar at full width. Both choices are kept in this browser only. The life line drawing keeps its dark background in either theme.
+
+![The Runs page in the light theme, with no runs yet](docs/images/runs-light.png)
 
 ---
 
@@ -433,7 +437,7 @@ Below the check, **EVE log** shows what EVE itself is doing: startup, tool and u
 ## 6. Start a run
 
 1. Package your source code as a `.zip`, `.tar`, `.tar.gz` or `.tgz` file. Include everything needed to build it.
-2. Open **Runs** and drop the archive on the upload box, or click it to choose a file. You can drop several archives at once; each becomes its own run, and runs go side by side.
+2. Open **Runs** and drop the archive on the upload box, or press **Choose archive**. You can drop several archives at once; each becomes its own run, and runs go side by side.
 
    ![The upload box and the repository link box on the Runs page](docs/images/upload.png)
 
@@ -451,7 +455,9 @@ Below the check, **EVE log** shows what EVE itself is doing: startup, tool and u
 
 **Run from a repository link.** With `REPO_ACCESS_TOKEN` set, the Runs page also shows a **Run from a repository link** box. Paste a GitHub, GitLab, Azure DevOps or Bitbucket URL. EVE clones it and fuzzes the whole repository. With **Fix findings** on, it opens a pull request with the fixes.
 
-Uploads can be up to 2 GB, and up to 8 GB once unpacked.
+Uploads can be up to 2 GB, and up to 8 GB once unpacked. A `.zip` made by a Windows tool that names its folders with backslashes (`proj\docs\`) unpacks with those folders, like any other zip.
+
+**Media files left out.** Before a run starts, EVE leaves media files that no harness build reads out of the run's commit: images, audio, video, PDF and Office files under documentation folders (`docs`, `doc`, `documentation`, `screenshots`, `wiki`, `.github`, `.storybook`, `storybook-static`), and any single media file over 5 MB. Media in test and sample folders (`test`, `tests`, `__tests__`, `fixture`, `fixtures`, `testdata`, `corpus`, `sample`, `samples`, `contrib`, `examples`) always stays in, because it often makes good fuzzing seeds. The skipped files stay on disk; only the commit leaves them out. In an uploaded git checkout, files it already tracks stay in. For a single `.zip`, the **New run** dialog says how many media files will be skipped once they add up to about 100 MB, for example **1,240 media files (1.3 GiB) will be skipped**.
 
 **An archive with several services.** When the archive holds several services side by side with no build file at its root, for example `orders-service/` with its own `pom.xml` and `web/` with its own `package.json`, EVE treats each one as a service. It looks for functions in each service on its own, with that service's language and framework, and builds each service separately. Functions are then taken from the services in turn, so a cap on functions, or the run's time limit, leaves every service some. Code outside every service gets one more search when it has at least 3 source files (tests, docs and examples do not count). From bright-agent v0.1.109, a monorepo with a root workspace or parent build (npm, Nx, pnpm, Maven, Gradle) is split the same way: each service is searched for functions on its own with its own language and stack, most app code first, and test, end-to-end, docs and example folders are not searched as services. EVE searches every service unless `FUZZER_MAX_SERVICES` under **Settings → Runs** sets a limit. When the token limit or the scan time limit would run out first, the services not yet searched are skipped and named in the run log: `[Fuzz] Identification stopped (token_cap): 2 service(s) not searched: billing-service, web`. Any other archive with a build file at its root is fuzzed as one project, as before.
 
@@ -463,7 +469,7 @@ Uploads can be up to 2 GB, and up to 8 GB once unpacked.
 
 Each run in progress is a tile under **In progress**: its name, the function it is on, findings by severity, and progress through its targets.
 
-![Two runs in progress as tiles](docs/images/live-tiles.png)
+![Four runs in progress as tiles under the upload box (sample data)](docs/images/live-tiles.png)
 
 Click a tile to open the full card. It shows how many targets EVE picked and how many are done, which one it is fuzzing, the findings so far, how long it has run, how many model tokens it has used, and how much disk the run takes. The steps along the top go from **Identifying tech stack** to **Report**. Harnesses are built ahead of the run: while EVE fuzzes and triages one target, it builds the next targets' harnesses. When a target is done and the next harness is not ready yet, the card shows the next target at **harness** until it is, then **fuzz**.
 
@@ -471,7 +477,7 @@ A run stopped by the token limit says so on its card, for example **Stopped at t
 
 ![A finished run card stopped at the scan time limit, with the link to Settings > Runs (sample data)](docs/images/run-card-time-limit.png)
 
-![An open run card mid-run: target 3 of 10, two findings so far (sample data)](docs/images/run-card.png)
+![An open run card mid-run: target 3 of 7, with the other runs as tiles above it (sample data)](docs/images/run-card.png)
 
 Above the steps, the card draws the run's **life line** as it happens: see [The life line](#the-life-line) below.
 
@@ -690,6 +696,8 @@ Known limits:
 
 **Open in Lab** rebuilds the finding's harness in a throwaway Docker container and opens a shell on the **Lab** tab, with the input at `/payload` and `/repro.sh` to replay it. Beside the shell, the **Lab AI** works the finding with you in the same shell. You can set how hard it thinks: Low, Medium, High or Off, as in the New run dialog. It can attach files to the finding, such as a proof of concept or inputs, and it can propose edits to the finding (severity, name, impact, attacker controls, exploitability, assessment). You approve or reject each edit, and **Revert** undoes one later. Labs survive an EVE restart or update.
 
+![A Lab: the shell with the Lab AI's commands on the left, its summary on the right (sample data)](docs/images/lab.png)
+
 **Move to Robustness…** lists a finding under Robustness with your reason (the Lab AI is told, and you can revert it from the finding), and **Delete** removes it. Both are recorded on the finding.
 
 ---
@@ -732,13 +740,13 @@ A browser tab that was open during an update shows a notice. You never need a ha
 
 ![Reload with typed text in Settings asks first: "Reload now? Text you typed and have not sent or saved is lost."](docs/images/update-reload-confirm.png)
 
-The versions in use are shown at the top right. **Check for updates** checks right away. To stop automatic updates, turn off **Install EVE updates automatically** under **Settings → Tools & updates**, or start EVE with `WORKSPACE_NO_SELF_UPDATE=1`.
+**Versions**, at the foot of the left-hand bar, shows the builds in use. **Check for updates**, under **?** at the top right, checks right away and says if the check failed (the reason is in **Settings → Status → EVE log**). To stop automatic updates, turn off **Install EVE updates automatically** under **Settings → Tools & updates**, or start EVE with `WORKSPACE_NO_SELF_UPDATE=1`.
 
 **Settings → Tools & updates** also lists the bright-agent and EVE builds runs use. Upload a build there to use it instead of the latest release, for example on an air-gapped network.
 
 ### The API
 
-The header's **API** chip copies the link to EVE's own OpenAPI document, `GET /api/openapi.json`, which describes every route the workspace serves. `GET /api/sessions` lists your runs, the same list the dashboard shows, so a script can follow a run without scraping the page. Both need the same token as the rest of EVE when **Remote access** is on, and neither returns any of a target's own code or input.
+**API specs**, under **?** at the top right, copies the link to EVE's own OpenAPI document, `GET /api/openapi.json`, which describes every route the workspace serves. `GET /api/sessions` lists your runs, the same list the dashboard shows, so a script can follow a run without scraping the page. Both need the same token as the rest of EVE when **Remote access** is on, and neither returns any of a target's own code or input.
 
 ### Use it from another computer
 
@@ -802,6 +810,7 @@ When a disk chip in the top bar reaches 90%, a red **Disk almost full** notice o
 
 - Only stopped containers and unused images are listed. Running containers, open Labs, the images kept for the Lab (tagged `:preserved-…`), other workspaces' objects that bright-agent labelled (releases after v0.1.100), and anything else on Docker are never listed. Objects from v0.1.100 and earlier carry no workspace label, so one made by another workspace or a CLI run on the same daemon can show up by its older mark (see below): check the list before you remove.
 - While a run is going, the list shows but **Remove** stays off: a run may still need its containers. Clean up once the runs end.
+- Disk clean-up keeps images of runs that are still running.
 - **Remove N items…** asks once more, then removes them (never with `-f`) and says how much was freed. A later run rebuilds any image it needs.
 - **Dismiss** hides the notice until the set of full disks changes, a cleanup finishes, or the page is reloaded.
 
