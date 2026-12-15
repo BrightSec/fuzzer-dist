@@ -111,6 +111,8 @@ EVE and bright-agent open outbound HTTPS connections to the hosts below. Port 44
 | apk | `dl-cdn.alpinelinux.org`, `cdn.alpinelinux.org` |
 | GitHub | `github.com`, `api.github.com`, `codeload.github.com`, `raw.githubusercontent.com`, `release-assets.githubusercontent.com`, `objects.githubusercontent.com`, `media.githubusercontent.com` |
 
+From bright-agent v0.1.111 the list is closed: every host is named, with no wildcard, and it includes the CDN hosts a build was measured to reach (for example `media.githubusercontent.com`, `cdn.alpinelinux.org`, `binaries.prisma.sh`). Other subdomains, such as `gist.githubusercontent.com`, are refused.
+
 Package hosts that redirect to a CDN are listed with it (for example GitHub release downloads end at `release-assets.githubusercontent.com`, Composer archives at `codeload.github.com`). Image registries redirect blobs to their own CDN names, which change: Docker Hub `production.cloudflare.docker.com` or `production.cloudfront.docker.com` (we measured cloudfront; cloudflare is the long-documented one), MCR `*.data.mcr.microsoft.com`, GHCR `pkg-containers.githubusercontent.com`, Quay `cdn01.quay.io`; the Docker daemon on the host fetches them, not the build proxy. Go modules fetched directly from their source (`GOPROXY=direct`, private or vanity imports) and tool downloaders not listed are refused; use your mirror.
 
 Anything else a build calls is refused and logged as `[Egress] blocked <host>:<port>`. `BRIGHT_EGRESS_MODE` is `deny` (default), `ask` or `open`. With your own mirrors set (below), their hosts are allowed and the list above is not needed. `BRIGHT_AIR_GAPPED=1` drops the built-in list.
@@ -473,7 +475,7 @@ A run stopped by the token limit says so on its card, for example **Stopped at t
 
 Above the steps, the card draws the run's **life line** as it happens: see [The life line](#the-life-line) below.
 
-Click the card to open the run's full view. Its **Functions** list shows each function's language (C++, Python and so on) and file as soon as EVE has picked the targets, before any harness is built.
+Click the card to open the run's full view. Its **Functions** list shows each function's language (C++, Python and so on) and file as soon as EVE has picked the targets, before any harness is built. A PHP script that handles a request itself, with no function to call, is listed as a target named after its file, such as `pages/view.php (request handler)`, and gets a PHP harness that feeds it the request (bright-agent v0.1.111 or later).
 
 ![The Functions list of a run: a language tag and file per function (sample data)](docs/images/functions-list.png)
 
