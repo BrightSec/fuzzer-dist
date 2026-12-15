@@ -763,6 +763,7 @@ Your browser then asks for the token in a sign-in box (HTTP Basic): any username
 
 - **Name**: shown as **Started by** on the runs it starts (History has a column and a filter for it).
 - **Scope**: **Read** sees runs, findings, reports and logs, and changes nothing. **Operate** can also start runs, and stop, rename, tag, delete and open the Lab on the runs it started. Restart works on any run, because it makes a new one. Settings and access tokens need the admin token. A Lab shell can read the Bright API key EVE gives the lab container, so give Operate only to people you would trust with that key. Set a separate Lab Bright key in Settings to limit what a lab can reach.
+- On remote access, the **?** menu shows who you are signed in as and, for a Read or Operate token, what it can't do.
 - **Expires**: 7, 30 or 90 days, or never.
 
 EVE shows the token (`eve_` and 43 letters and digits) once, and keeps only its SHA-256 in `tokens.json`. Copy it then. **Revoke** stops it at its next request and closes its open connections. A token is used like the admin token: as the password in the browser's sign-in box, or as `Authorization: Api-Key <token>`. `GET /api/whoami` says which token a request used. A browser keeps one sign-in until it closes, so use a private window to sign in with another token. Repeated wrong tokens from one address are answered more slowly each time; a right token is never slowed down. Tokens apply only with Remote access on: on `127.0.0.1` EVE asks for none.
