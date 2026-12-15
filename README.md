@@ -334,6 +334,12 @@ Each refused host shows in the run log as `[Egress] blocked <host>:<port>: <what
 
 From bright-agent v0.1.109 the workspace chooses what happens to a host not on the allowlist (`BRIGHT_EGRESS_MODE`). **Deny** (the default) refuses it. **Ask** holds the connection up to 25 s while you are asked; one question covers every connection to the same host and port from the same part of the run (build, shell or container), and the answer holds for the rest of the run. Questions may stay open 5 minutes in total, and a run asks at most 50; after that it denies. An address inside the network (private, reserved, link-local or loopback, such as the cloud metadata address) and a name that resolves to one are refused without a question. **Open** allows every host and logs each once. Hosts saved in the workspace (`BRIGHT_EGRESS_ALLOW`) are allowed in every mode, and a saved name that resolves to an address inside is refused. On macOS (Docker Desktop) containers are not enforced, so the modes change only the shell and the builds.
 
+In EVE, pick the mode and keep the saved hosts under **Settings → Network → Network egress**; a host EVE would not save (a private address, a single-label name, a bad port) is refused with the reason. In Ask mode the run's card lists each question with its 25 s countdown and the run's ask budget: **Allow for this run**, **Always allow in this workspace** (adds the host:port to the saved hosts) or **Deny**.
+
+![Settings → Network → Network egress: mode and saved hosts](docs/images/egress-settings.png)
+
+![A running run asking about three hosts](docs/images/egress-ask.png)
+
 The run log shows, for example:
 
 - `[Egress] mode ask: a host not on the allowlist waits up to 25 s for the user's answer, 5 min of open prompts per run`
