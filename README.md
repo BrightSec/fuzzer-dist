@@ -351,6 +351,7 @@ The run log shows, for example:
 - `[Egress] blocked <host>:<port>: <what asked>, resolves to the private or reserved address <ip>` for a saved name that points inside
 - `[Egress] saved host "<entry>" ignored: <why>` and `[Egress] <n> saved host(s) allowed for this workspace`
 - `[Egress] BRIGHT_EGRESS_MODE=ask needs a workspace to answer (BRIGHT_EGRESS_ANSWER_FILE and BRIGHT_PROGRESS_FILE); denying instead`
+- `[Egress] registry registry.example.com is used by package-lock.json, .npmrc, but egress mode deny will not reach it, so harness builds that fetch from it will fail. Add registry.example.com to the workspace's allowed hosts (BRIGHT_EGRESS_ALLOW) or set the package mirror (NPM_CONFIG_REGISTRY).` (deny mode, from bright-agent v0.1.110): printed at run start, once per private registry that lockfiles or npm, pip, Maven or Gradle config files name and the build allowlist does not cover, at most 10, with the mirror variable `NPM_CONFIG_REGISTRY`, `PIP_INDEX_URL` or `MAVEN_MIRROR_URL` for that ecosystem. When there are more, `[Egress] <n> more unreachable registry host(s) not listed` follows. No credentials are printed.
 
 ### Lab
 
