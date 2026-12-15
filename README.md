@@ -243,7 +243,7 @@ Hover over an icon in the left-hand bar to see its name. Below it, **Byte calcul
 
 ## 5. Connect your accounts
 
-Open **Settings**. It has seven tabs. One **Save settings** button at the bottom saves all tabs except Remote access, which has its own **Apply and restart**. Keys and tokens go to `~/.bright-workspace/.env`; run defaults and the update toggle go to `~/.bright-workspace/workspace.json`. Both files are readable only by you.
+Open **Settings**. It has eight tabs. One **Save settings** button at the bottom saves all tabs except Remote access, which has its own **Apply and restart**, and Access tokens, where each change applies at once. Keys and tokens go to `~/.bright-workspace/.env`; run defaults and the update toggle go to `~/.bright-workspace/workspace.json`. Both files are readable only by you.
 
 | Tab | What is in it |
 | --- | --- |
@@ -253,6 +253,7 @@ Open **Settings**. It has seven tabs. One **Save settings** button at the bottom
 | **Network** | Proxy, Docker and package mirrors, air-gapped mode. |
 | **Lab** | An optional separate model for the Lab and co-triage, and OpenAI account headers. |
 | **Remote access** | Bind address, access token and HTTPS. |
+| **Access tokens** | Tokens for other people and API clients, each with read or operate scope. |
 | **Tools & updates** | Which bright-agent (the agent that picks targets, builds harnesses and triages what the fuzzer finds) and EVE builds runs use, custom builds, and automatic updates. |
 
 ![Settings → Bright & AI with a key saved and the model set](docs/images/settings-bright-ai.png)
@@ -672,6 +673,16 @@ On Windows (not tested on a real Windows host): in WSL 2's default network mode,
 
 Your browser then asks for the token in a sign-in box (HTTP Basic): any username (for example `eve`), and the token as the password. API clients send `Authorization: Api-Key <token>`. The token is checked on every request; EVE stores no cookies or sessions.
 
+**Access tokens.** The token above is the admin token. To give a teammate or a script its own, open **Settings → Access tokens** and press **New token**:
+
+![Settings → Access tokens: name, scope, token ending, created, last used, expiry](docs/images/access-tokens.png)
+
+- **Name**: shown as **Started by** on the runs it starts (History has a column and a filter for it).
+- **Scope**: **Read** sees runs, findings, reports and logs, and changes nothing. **Operate** can also start runs, and stop, rename, tag and delete the runs it started. Restart works on any run, because it makes a new one. Settings, access tokens and the Lab need the admin token.
+- **Expires**: 7, 30 or 90 days, or never.
+
+EVE shows the token (`eve_` and 43 letters and digits) once, and keeps only its SHA-256 in `tokens.json`. Copy it then. **Revoke** stops it at its next request and closes its open connections. A token is used like the admin token: as the password in the browser's sign-in box, or as `Authorization: Api-Key <token>`. `GET /api/whoami` says which token a request used. A browser keeps one sign-in until it closes, so use a private window to sign in with another token. Repeated wrong tokens from one address are answered more slowly each time; a right token is never slowed down. Tokens apply only with Remote access on: on `127.0.0.1` EVE asks for none.
+
 **SSH tunnel.** This needs no change in EVE:
 
 ```sh
@@ -688,6 +699,7 @@ Everything lives in the data folder, `~/.bright-workspace` by default:
 | --- | --- |
 | `.env` | Your settings and tokens (mode `0600`) |
 | `workspace.json` | Run defaults, the update toggle and the remote-access settings, including the access token (mode `0600`) |
+| `tokens.json` | Access tokens: name, scope, expiry and last use, and the SHA-256 of each token, never the token (mode `0600`) |
 | `sessions/` | One folder per run: the source, report, findings, fixes and logs |
 | `bin/` | The workspace, fuzzer and agent binaries in use |
 | `workspace.log` | The workspace's own log |
