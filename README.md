@@ -83,6 +83,60 @@ You need:
 > [!NOTE]
 > **What leaves your machine.** EVE runs locally, and results and findings stay on disk. The code it analyzes is sent to the model endpoint you configure (`INFERENCE_URL`, default `api.openai.com`). A run started from a repository link with fixes turned on also opens a pull request on that repository, on GitHub, GitLab, Azure DevOps or Bitbucket.
 
+### Network requirements
+
+EVE and bright-agent open outbound HTTPS connections to the hosts below. Port 443 unless stated. Set `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` and EVE's own calls go through your proxy. Telemetry, analytics and remote-access tunnels: none.
+
+**Required always**
+
+| Host | Purpose | Who connects |
+|---|---|---|
+| `app.brightsec.com` (or your own host in `BRIGHT_HOSTNAME`) | Bright API: key check and the fuzzer's license check at the start of every run. No switch turns it off | bright-agent, the fuzzer inside the fuzz and Lab containers, EVE (Settings check) |
+| `github.com`, `release-assets.githubusercontent.com` | Fuzzer binary and its `.sha256` (`FUZZER_VERSION`, default `latest`). A download from `github.com` is redirected to `release-assets.githubusercontent.com`. Not needed when `FUZZER_BIN` points to a local binary | bright-agent (fuzzer download), EVE (EVE and bright-agent updates, see Optional) |
+| Docker Hub: `registry-1.docker.io`, `auth.docker.io`, `production.cloudflare.docker.com` (or your mirror in `BRIGHT_REGISTRY_MIRRORS`) | `busybox` helper image that stages the fuzzer; base and service images for each target | Docker on the host |
+
+**Required for fuzzing builds** (only the stacks your targets use; reached by the image build, never by the model's shell, ports 80 and 443)
+
+| Stack | Hosts |
+|---|---|
+| Java (Maven, Gradle) | `repo.maven.apache.org`, `repo1.maven.org`, `plugins.gradle.org`, `plugins-artifacts.gradle.org`, `services.gradle.org`, `downloads.gradle.org`, `downloads.gradle-dn.com`, `dlcdn.apache.org`, `archive.apache.org` |
+| Node.js | `registry.npmjs.org`, `registry.yarnpkg.com`, `repo.yarnpkg.com`, `nodejs.org` |
+| Python | `pypi.org`, `files.pythonhosted.org` |
+| Go | `proxy.golang.org`, `sum.golang.org`, `go.dev`, `dl.google.com` |
+| Rust | `crates.io`, `index.crates.io`, `static.crates.io`, `static.rust-lang.org`, `sh.rustup.rs` |
+| Ruby, .NET | `rubygems.org`, `index.rubygems.org`, `api.nuget.org` |
+| OS packages | `deb.debian.org`, `security.debian.org`, `snapshot.debian.org`, `archive.ubuntu.com`, `security.ubuntu.com`, `ports.ubuntu.com`, `dl-cdn.alpinelinux.org` |
+| Git dependencies, tool releases | `github.com`, `codeload.github.com`, `*.githubusercontent.com` |
+
+Anything else a build calls is refused and logged as `[Egress] blocked <host>:<port>`. `BRIGHT_EGRESS_MODE` is `deny` (default), `ask` or `open`. With your own mirrors set (below), their hosts are allowed and the list above is not needed. `BRIGHT_AIR_GAPPED=1` drops the built-in list.
+
+**Depends on your config**
+
+| Setting | Host | Who connects |
+|---|---|---|
+| `INFERENCE_URL` (and `LAB_INFERENCE_URL` for the Lab agent) | Your model endpoint. Default `api.openai.com`. Anthropic: `api.anthropic.com`. Azure OpenAI: `<resource>.openai.azure.com` or `<resource>.services.ai.azure.com`. Bedrock: `bedrock-runtime.<region>.amazonaws.com` or `bedrock-mantle.<region>.api.aws`, plus `bedrock.<region>.amazonaws.com` for the model list, and AWS credential hosts such as `sts.<region>.amazonaws.com` if your credentials need them. Ollama or other: your host. Required for runs | bright-agent; EVE (co-triage, Lab agent, model check) |
+| `REPOSITORY_URL`, `REPO_ACCESS_TOKEN` | Your repository host for repository runs: `github.com` and `api.github.com`, `gitlab.com`, `bitbucket.org` and `api.bitbucket.org`, `dev.azure.com`, or your self-hosted server | bright-agent and EVE (git clone, pull requests, commit statuses) |
+| `PIP_INDEX_URL`, `NPM_CONFIG_REGISTRY`, `GOPROXY`, `MAVEN_MIRROR_URL`, `CARGO_MIRROR_URL`, `RUBYGEMS_MIRROR_URL`, `NUGET_MIRROR_URL`, `DEBIAN_MIRROR_URL`, `UBUNTU_MIRROR_URL`, `ALPINE_MIRROR_URL`, `BRIGHT_REGISTRY_MIRRORS` | Your package and image mirrors, if you set them | image builds, Lab rebuild, EVE Settings check |
+| Base image of each target | The registry of the image the harness picks for your project (Docker Hub by default, `mcr.microsoft.com` for .NET). `BRIGHT_REGISTRY_MIRRORS` sends every pull to your mirror. With `BRIGHT_AIR_GAPPED=1` an image from a registry without a mirror is refused | Docker on the host |
+| Lab container | Whatever you or the Lab agent fetch from its shell; only your proxy settings apply | Lab container |
+
+**Optional** (off with `BRIGHT_AIR_GAPPED=1`; then upload builds under Settings → Tools & updates)
+
+| Host | Purpose | Who connects |
+|---|---|---|
+| `api.github.com` | Update check every 10 minutes: latest release of the workspace, fuzzer and bright-agent. `WORKSPACE_NO_SELF_UPDATE` stops only EVE's own self-update | EVE |
+| `github.com`, `release-assets.githubusercontent.com` | Download of those releases | EVE |
+| Docker Hub (or your mirror) | `alpine:3`, pulled once, to delete root-owned files when you delete a run | Docker on the host |
+
+**DAST modes only** (not used for fuzzing runs)
+
+| Host | Purpose | Who connects |
+|---|---|---|
+| `app.brightsec.com` (or `BRIGHT_HOSTNAME`), WebSocket `/api/ws/v1` | Bright Repeater | bright-agent and the Bright CLI |
+| `github.com`, `registry.npmjs.org` | Bright CLI download, or the `npx` fallback. Skipped with `BRIGHT_CLI_BIN` or a CLI on PATH | bright-agent |
+| `html.duckduckgo.com` | Public search for setup help. Optional, skipped on failure | bright-agent |
+| Your application under test | Auth and scan traffic | bright-agent |
+
 ---
 
 ## 2. Download
