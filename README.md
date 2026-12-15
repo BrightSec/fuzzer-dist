@@ -93,7 +93,7 @@ EVE and bright-agent open outbound HTTPS connections to the hosts below. Port 44
 |---|---|---|
 | `app.brightsec.com` (or your own host in `BRIGHT_HOSTNAME`) | Bright API: key check and the fuzzer's license check at the start of every run. No switch turns it off | bright-agent, the fuzzer inside the fuzz and Lab containers, EVE (Settings check) |
 | `github.com`, `release-assets.githubusercontent.com` | Fuzzer binary and its `.sha256` (`FUZZER_VERSION`, default `latest`). A download from `github.com` is redirected to `release-assets.githubusercontent.com`. Not needed when `FUZZER_BIN` points to a local binary | bright-agent (fuzzer download), EVE (EVE and bright-agent updates, see Optional) |
-| Docker Hub: `registry-1.docker.io`, `auth.docker.io`, `production.cloudfront.docker.com` (or your mirror in `BRIGHT_REGISTRY_MIRRORS`) | `busybox` helper image that stages the fuzzer; base and service images for each target | Docker on the host |
+| Docker Hub: `registry-1.docker.io`, `auth.docker.io`, `production.cloudflare.docker.com`, `production.cloudfront.docker.com` (Docker serves blobs from either, by region and over time; or your mirror in `BRIGHT_REGISTRY_MIRRORS`) | `busybox` helper image that stages the fuzzer; base and service images for each target | Docker on the host |
 
 **Required for fuzzing builds** (only the stacks your targets use; reached by the image build, never by the model's shell, ports 80 and 443)
 
@@ -111,7 +111,7 @@ EVE and bright-agent open outbound HTTPS connections to the hosts below. Port 44
 | apk | `dl-cdn.alpinelinux.org`, `cdn.alpinelinux.org` |
 | GitHub | `github.com`, `api.github.com`, `codeload.github.com`, `raw.githubusercontent.com`, `release-assets.githubusercontent.com`, `objects.githubusercontent.com`, `media.githubusercontent.com` |
 
-Package hosts that redirect to a CDN are listed with it (for example GitHub release downloads end at `release-assets.githubusercontent.com`, Composer archives at `codeload.github.com`). Image registries redirect blobs to their own CDN names, which change: Docker Hub `production.cloudfront.docker.com`, MCR `*.data.mcr.microsoft.com`, GHCR `pkg-containers.githubusercontent.com`, Quay `cdn01.quay.io`; the Docker daemon on the host fetches them, not the build proxy. Go modules fetched directly from their source (`GOPROXY=direct`, private or vanity imports) and tool downloaders not listed are refused; use your mirror.
+Package hosts that redirect to a CDN are listed with it (for example GitHub release downloads end at `release-assets.githubusercontent.com`, Composer archives at `codeload.github.com`). Image registries redirect blobs to their own CDN names, which change: Docker Hub `production.cloudflare.docker.com` or `production.cloudfront.docker.com` (we measured cloudfront; cloudflare is the long-documented one), MCR `*.data.mcr.microsoft.com`, GHCR `pkg-containers.githubusercontent.com`, Quay `cdn01.quay.io`; the Docker daemon on the host fetches them, not the build proxy. Go modules fetched directly from their source (`GOPROXY=direct`, private or vanity imports) and tool downloaders not listed are refused; use your mirror.
 
 Anything else a build calls is refused and logged as `[Egress] blocked <host>:<port>`. `BRIGHT_EGRESS_MODE` is `deny` (default), `ask` or `open`. With your own mirrors set (below), their hosts are allowed and the list above is not needed. `BRIGHT_AIR_GAPPED=1` drops the built-in list.
 
