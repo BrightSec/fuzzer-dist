@@ -582,7 +582,7 @@ The **2D | 3D** switch next to the title shows both drawings in 3D. 2D stays the
 
 - **The tree** keeps its 2D layout and rises by time: the seed set sits on the floor, and each input sits higher the later it was found. A lineage that keeps finding code climbs.
 - **The target search** puts the services on a sphere around the repository, the first one searched at the top. Business code, tooling and UI read as bands from top to bottom, with a faint ring where each band starts.
-- **Moving around:** drag to turn it, scroll or pinch to zoom, and double-click or press **Reset view** to go back. With the drawing focused, the arrow keys turn it, **+** and **−** zoom, **0** resets, and **Page Up** and **Page Down** step through the points.
+- **Moving around:** drag to turn it, and double-click or press **Reset view** to go back. To zoom, click into the drawing first and then scroll (until then the wheel scrolls the page), or pinch; **Escape** or a click elsewhere lets go. With the drawing focused, the arrow keys turn it, **+** and **−** zoom, **0** resets, and **Page Up** and **Page Down** step through the points.
 - Pointing at a point shows the same details as in 2D. A slow turn runs until you touch it. With reduced motion set in your system, nothing turns or animates.
 - 3D needs WebGL. Without it, the switch stays on 2D.
 
