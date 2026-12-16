@@ -561,6 +561,20 @@ When the first target starts fuzzing, the drawing fades over to its tree. The **
 
 <img src="docs/images/life-line-discovery-narrow.png" alt="The target search on a phone-width screen: ten services searched and two not searched because the token share was reached (sample data)" width="360">
 
+#### 2D and 3D
+
+The **2D | 3D** switch next to the title shows both drawings in 3D. 2D stays the default, and EVE remembers your choice in this browser.
+
+- **The tree** keeps its 2D layout and rises by time: the seed set sits on the floor, and each input sits higher the later it was found. A lineage that keeps finding code climbs.
+- **The target search** puts the services on a sphere around the repository, the first one searched at the top. Business code, tooling and UI read as bands from top to bottom, with a faint ring where each band starts.
+- **Moving around:** drag to turn it, scroll or pinch to zoom, and double-click or press **Reset view** to go back. With the drawing focused, the arrow keys turn it, **+** and **−** zoom, **0** resets, and **Page Up** and **Page Down** step through the points.
+- Pointing at a point shows the same details as in 2D. A slow turn runs until you touch it. With reduced motion set in your system, nothing turns or animates.
+- 3D needs WebGL. Without it, the switch stays on 2D.
+
+![The tree in 3D: lineages rising from the seed set, the later finds higher (sample run on public targets)](docs/images/life-line-3d-tree.png)
+
+![The target search in 3D: 206 services on a sphere, business at the top and the services not searched at the bottom (sample data)](docs/images/life-line-3d-discovery.png)
+
 The data comes from the fuzzer itself, inside the run's container: it serves its own live view, EVE reads it over this machine's loopback with a token made fresh for that container, and nothing is published to the network. EVE checks the browser's own **Origin** on requests that change something, so a page on another site cannot act as you; a script or a tool that sends no browser origin is not a page and passes with the token alone. With **Remote access** on, your browser reaches it only through EVE, behind EVE's own token.
 
 When that stream is not available, for example with a bright-agent too old to publish it or a view that could not start, the drawing says **Live view unavailable** and shows what the run log already reports: the code edges and executions reached so far, without the tree. Everything else on the card keeps working.
