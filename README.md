@@ -419,6 +419,22 @@ The run log shows, for example:
 - `[Egress] BRIGHT_EGRESS_MODE=ask needs a workspace to answer (BRIGHT_EGRESS_ANSWER_FILE and BRIGHT_PROGRESS_FILE); denying instead`
 - `[Egress] registry registry.example.com is used by package-lock.json, .npmrc, but egress mode deny will not reach it, so harness builds that fetch from it will fail. Add registry.example.com to the workspace's allowed hosts (BRIGHT_EGRESS_ALLOW) or set the package mirror (NPM_CONFIG_REGISTRY).` (deny mode, from bright-agent v0.1.110): printed at run start, once per private registry that lockfiles or npm, pip, Maven or Gradle config files name and the build allowlist does not cover, at most 10, with the mirror variable `NPM_CONFIG_REGISTRY`, `PIP_INDEX_URL` or `MAVEN_MIRROR_URL` for that ecosystem. When there are more, `[Egress] <n> more unreachable registry host(s) not listed` follows. No credentials are printed.
 
+#### Private registries
+
+When a harness build cannot use a private package registry, the run's card shows one card per registry (host and port): who tried to reach it, what kind of registry it looks like (guessed from the host name and path), how often, and which files of the repository name it. The card stays on the run after it ends. It needs a bright-agent that reports private registries (`private_registry` events); with an older one there is no card.
+
+- The registry answered **401** or **403**: **Add access with a key** opens **Settings → Network → Registry keys** with the host and registry type filled in. Enter the key (and the user, for Nexus) and **Save key**. Saving also adds the host to the saved hosts, which Deny mode would block otherwise.
+- The run had a key for that registry and it still answered 401 or 403: the card says **The saved key was refused**, the key's row in Settings says **Refused** with the time, and **Replace the key** opens the same form.
+- **Deny mode** blocked it: **Always allow in this workspace** adds the host to the saved hosts. No key is needed for that.
+
+A key applies to every run started after it is saved, all targets; a running run does not get it. To retry, start a new run.
+
+![A running run whose build hit two private npm registries that answered 401 (sample data)](docs/images/registry-card.png)
+
+![Settings → Network → Registry keys: one key set, one refused by its registry (sample data)](docs/images/registry-keys.png)
+
+How the keys are kept: EVE stores them in `registry-keys.json` in its data folder, readable only by your user (mode 0600), and the page never gets a key back, only whether it is set or was refused. Each run gets its own 0600 file with the keys, passed to bright-agent as `BRIGHT_REGISTRY_AUTH_FILE` (a path, not the keys) and removed when the run ends; bright-agent gives the keys to the build step only. Keys are not written to the run logs, progress events, the run's upload or any container's environment, and the logs `.zip` has any key a build printed replaced with `[redacted]`. Inside WSL, EVE refuses to keep keys in a data folder on a Windows drive (`/mnt/c`), where file permissions do not hold.
+
 ### Lab
 
 All optional; blank means the Lab uses the scan settings. `LAB_INFERENCE_URL`, `LAB_INFERENCE_TOKEN` and `LAB_AI_MODEL` pick a different model for Lab and co-triage work. `LAB_ACCESS_PROGRAMS`, `OPENAI_ORG` and `OPENAI_PROJECT` are OpenAI account settings for that model. `LAB_CONTEXT_WINDOW` sets when a long Lab conversation is compacted (default 128000 tokens). `LAB_ACCESS_PROGRAMS` takes a program name such as `daybreak_blue` or a JSON object, sent as `access_programs`. `OPENAI_ORG` and `OPENAI_PROJECT` are sent as the `OpenAI-Organization` and `OpenAI-Project` headers, and are needed only with an organization or user key, not a project key.
