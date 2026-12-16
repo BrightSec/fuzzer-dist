@@ -554,6 +554,23 @@ Around the drawing:
 
 Before the first input arrives the drawing says **Waiting for the fuzzer**, and between runs **No campaign yet**.
 
+#### The target search
+
+An upload with several services is searched for targets one service at a time. With **bright-agent v0.1.113 or later**, the life line shows that search until the first target is fuzzed. The repository is the bright point at the centre, and each service is one branch, clockwise from the top in the order it is searched: business code first, then tooling, then UI.
+
+![The target search on the life line: five services searched, with one leaf per target found, one being searched and six queued (sample run on public targets)](docs/images/life-line-discovery.png)
+
+- A **dim stub** is a service still queued.
+- A **pulsing cyan** branch is the service being searched now.
+- A **lit** branch has been searched. Each leaf is one target the search found, and the number is the count.
+- A **grey dashed** branch was not searched, with the reason: `token share reached`, `token limit`, `scan time limit` or `service cap`.
+- Point at a branch, or give the drawing keyboard focus and use the arrow keys, **Home**, **End**, **Enter** (pins the details) and **Escape**. The card shows the service's name, its files (when known), the targets found, the tokens and model turns its search used, and how long it took. With more than 24 services, names show only this way.
+- The top right counts two things: `found` is what the searches listed, and `fuzzing` is what the run will fuzz after duplicates and near-identical functions are dropped (`services searched 5/12, found 44, fuzzing 43 so far`).
+
+When the first target starts fuzzing, the drawing fades over to its tree. The **Discovery 5/12** chip next to the title switches back to the search, and again to the tree, for as long as the run goes. An older bright-agent sends none of this, and the card reads **Waiting for the fuzzer** as before.
+
+<img src="docs/images/life-line-discovery-narrow.png" alt="The target search on a phone-width screen: ten services searched and two not searched because the token share was reached (sample data)" width="360">
+
 The data comes from the fuzzer itself, inside the run's container: it serves its own live view, EVE reads it over this machine's loopback with a token made fresh for that container, and nothing is published to the network. EVE checks the browser's own **Origin** on requests that change something, so a page on another site cannot act as you; a script or a tool that sends no browser origin is not a page and passes with the token alone. With **Remote access** on, your browser reaches it only through EVE, behind EVE's own token.
 
 When that stream is not available, for example with a bright-agent too old to publish it or a view that could not start, the drawing says **Live view unavailable** and shows what the run log already reports: the code edges and executions reached so far, without the tree. Everything else on the card keeps working.
