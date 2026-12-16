@@ -556,6 +556,7 @@ An upload with several services is searched for targets one service at a time. W
 - A **grey dashed** branch was not searched, with the reason: `token share reached`, `token limit`, `scan time limit` or `service cap`.
 - Point at a branch, or give the drawing keyboard focus and use the arrow keys, **Home**, **End**, **Enter** (pins the details) and **Escape**. The card shows the service's name, its files (when known), the targets found, the tokens and model turns its search used, and how long it took. With more than 24 services, names show only this way.
 - The top right counts two things: `found` is what the searches listed, and `fuzzing` is what the run will fuzz after duplicates and near-identical functions are dropped (`services searched 5/12, found 44, fuzzing 43 so far`).
+- bright-agent lists at most 200 services up front. On a larger repository the count reads `200+` (`Discovery 23/200+`) until a search says how many there are.
 
 When the first target starts fuzzing, the drawing fades over to its tree. The **Discovery 5/12** chip next to the title switches back to the search, and again to the tree, for as long as the run goes. An older bright-agent sends none of this, and the card reads **Waiting for the fuzzer** as before.
 
