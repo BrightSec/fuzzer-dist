@@ -360,7 +360,7 @@ Tokens are never shown on the page again: a saved token reads **(set)**. To chan
 | `TOKEN_USAGE_CAP` | The token limit per run, in million tokens: the most model tokens, input and output, one run may use. Default 200 million; leave it empty for the default. A number above 0, such as `500` or `0.5`. EVE saves it in the `.env` file as the full number (`500` is `TOKEN_USAGE_CAP=500000000`), so an existing file keeps working and shows in millions. When a run reaches it, bright-agent starts no new function and no new fix. The function already running still finishes fuzzing and triage, and findings not fixed yet stay **Open**. The card then says where the run stopped (see [Follow a run and read the results](#7-follow-a-run-and-read-the-results)). Needs bright-agent v0.1.104 or later. A run on a large codebase says on its card when this limit is too small, and what to raise it to. |
 | `FUZZER_DEPTH` | Multiplies the most executions each target may get. Default `1`. It is an upper bound: a target whose coverage stops growing is stopped sooner (see `FUZZER_PROBE_EXECS`). |
 | `FUZZER_PROBE_EXECS` | Executions every target gets before it may be stopped for flat coverage. Default `20000`. A stopped target still gets at least a quarter of its budget, and the next target starts sooner, so a run bound by its time limit reaches more functions. `0` runs every target to its full budget. |
-| `BRIGHT_DISCOVERY` | `two-wave` turns on two-wave discovery: every file is classed without the model first, and each service search reads only business code (see [Start a run](#6-start-a-run)). Unset keeps the usual search. Not a field on this page: add `BRIGHT_DISCOVERY=two-wave` to `~/.bright-workspace/.env` while EVE is stopped, then start it. EVE reads that file when it starts and keeps lines you added by hand when it saves. `BRIGHT_IDENTIFY_SHARE` (a whole percent, default `40`) is set the same way. Needs bright-agent v0.1.116 or later. |
+| `BRIGHT_DISCOVERY` | `two-wave` turns on two-wave discovery: every file is classed without the model first, and each service search reads only business code (see [Start a run](#6-start-a-run)). Unset keeps the usual search. Not a field on this page: add `BRIGHT_DISCOVERY=two-wave` to `~/.bright-workspace/.env`, then use **Restart EVE** (see [Restart EVE](#restart-eve)). EVE reads that file when it starts, and **Save settings** keeps lines you added by hand. `BRIGHT_IDENTIFY_SHARE` (a whole percent, default `40`) is set the same way. Needs bright-agent v0.1.116 or later. |
 | `FUZZER_MAX_SERVICES` | For an upload of several services, the most services searched for functions, the ones with the most app code first. Unset searches every service (bright-agent v0.1.109 or later; older ones default to `10`). See [Start a run](#6-start-a-run). |
 | `BRIGHT_EGRESS_MODE` | Fuzzing runs: what happens to a host not on the egress allowlist. `deny` (default) refuses it; `ask` holds it while EVE asks you; `open` allows it and logs it once. See [Network egress during fuzzing](#network-egress-during-fuzzing). Needs bright-agent v0.1.109 or later. |
 | `BRIGHT_EGRESS_ALLOW` | Hosts saved for this workspace, allowed in every mode: `host`, `host:port` or `*.domain`, at most 50. Private, reserved and loopback addresses, `localhost` and single-label names are ignored. |
@@ -454,7 +454,7 @@ Saving runs the **System check** on the **Status** tab. It also runs at startup,
 
 A green line is fine. A yellow line is a warning and says what to do; runs can still start. A red line blocks runs until you fix it. When a line fails, the **Status** tab shows a badge.
 
-Below the check, **EVE log** shows what EVE itself is doing: startup, tool and update checks, runs starting and ending, and errors.
+Below the check, **EVE log** shows what EVE itself is doing: startup, tool and update checks, runs starting and ending, and errors. At the bottom, **Restart EVE** restarts it (see [Restart EVE](#restart-eve)).
 
 ---
 
@@ -820,6 +820,22 @@ A browser tab that was open during an update shows a notice. You never need a ha
 **Versions**, at the foot of the left-hand bar, shows the builds in use. **Check for updates**, under **?** at the top right, checks right away and says if the check failed (the reason is in **Settings → Status → EVE log**). To stop automatic updates, turn off **Install EVE updates automatically** under **Settings → Tools & updates**, or start EVE with `WORKSPACE_NO_SELF_UPDATE=1`.
 
 **Settings → Tools & updates** also lists the bright-agent and EVE builds runs use. Upload a build there to use it instead of the latest release, for example on an air-gapped network.
+
+### Restart EVE
+
+EVE reads `~/.bright-workspace/.env` only when it starts. To load a change you made to that file by hand, or to restart for any other reason, open **Settings → Status** and press **Restart EVE…** at the bottom. Only the admin can do this.
+
+The confirm dialog says what happens to your work:
+
+- **Running runs keep going.** They run as separate processes, and EVE reconnects to them when it is back.
+- **Runs still starting stop.** A run that is still unpacking and fetching tools has no agent yet. It is marked **Interrupted**, and the dialog lists these runs by name. Use **⋯ → Restart run** on them afterwards.
+- **A Lab AI turn in progress is cut off.** Labs stay open, and the conversation is kept up to its last step.
+
+Tick **Also check for updates now** to download the latest bright-agent and fuzzer before the restart, and to restart into a newer EVE release if there is one. Runs already going keep the builds they started with. This option is off when EVE is air-gapped, a tool is pinned on the command line, or `WORKSPACE_NO_SELF_UPDATE` is set. If it finds a newer EVE while a Lab AI is in the middle of a turn, EVE waits for that turn first, for up to 5 minutes.
+
+While EVE restarts, the page shows **Restarting EVE…** and reconnects by itself. When it is back, one line says the versions now running, that the settings were reloaded, and how many runs reconnected.
+
+When `.env` changes outside EVE after EVE read it, Settings shows a notice at the top with a **Restart EVE…** button. Until you restart, EVE and new runs use the values it read before. **Save settings** loads the file too. Save writes only the settings you changed and keeps everything else in the file as it is: lines you added by hand, comments, blank lines and their order.
 
 ### The API
 
