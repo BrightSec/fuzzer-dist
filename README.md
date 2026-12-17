@@ -555,7 +555,7 @@ In the **Functions** list, a function that could not be harnessed says why under
 ![The Functions list with a failure reason under each failed function (sample data)](docs/images/functions-failure-reasons.png)
 
 - **Stop** ends the run.
-- The **⋯** menu has **Rename**, **Download logs** (every log of the run as one zip, to send to Bright support; its `build.log` holds the harness builds, the run log's `[build]` lines), **Open report**, **Fixes (patch)** when fixes were on, **Restart run**, and, while they apply, **Skip the rest of discovery** (see [The target search](#the-target-search)), **Skip target** (stop fuzzing this function only: the card shows **skipping…** beside it, then **skipped** once the next target starts; its row in the Functions list then reads *stopped early by user*, and its findings so far are still triaged) and **Skip fixes** (end the fix stage, keep the fixes already validated).
+- The **⋯** menu has **Rename**, **Download logs** (every log of the run as one zip, to send to Bright support; its `build.log` holds the harness builds, the run log's `[build]` lines), **Open report**, **Fixes (patch)** when fixes were on, **Restart run**, and, while they apply, **Skip target** (stop fuzzing this function only: its row in the Functions list then reads *stopped early by user*, and its findings so far are still triaged) and **Skip fixes** (end the fix stage, keep the fixes already validated).
 
 ### The life line
 
@@ -610,10 +610,6 @@ An upload with several services is searched for targets service by service. From
 While several services are searched at once (bright-agent v0.1.117 or later), the card's **Identifying functions** step counts them instead of naming one service, for example **7 running, 3 of 10 searched · 2 excluded · 19 found**, and every branch being searched pulses. Services excluded by instructions are not among the services to search: the step and the target search's counter give their number apart, and the **Discovery** chip leaves them out of its total. An agent that searches one service at a time reads as before.
 
 ![The Identifying functions step while several services are searched at once (sample data)](docs/images/run-card-concurrent-search.png)
-
-**Skip the rest.** While services are still queued, even when the first targets are already being fuzzed and the step shows ✓, the **Identifying functions** step has a **Skip the rest** button, and the **⋯** menu has **Skip the rest of discovery**. Both ask first, for example *Stops searching after the current service; 6 services won't be searched. Fuzzing starts with the 44 targets found so far.* **Skip the rest** confirms; **Cancel** or **Escape** keeps searching. The step then reads **skipping…**, and **skipped by** and your name, in gold, once bright-agent confirms (just **skipped** when EVE has no name for you). You can skip your own runs; the admin can skip any run. The skip needs a bright-agent that supports it: with one that does not, the step reads **not confirmed by the agent** after 2 minutes and the search goes on.
-
-![The confirm line of Skip the rest on a run card, with services still queued while the first target is fuzzed (sample data)](docs/images/skip-discovery.png)
 
 When the first target starts fuzzing, the drawing fades over to its tree. The **Discovery 5/12** chip next to the title switches back to the search, and again to the tree, for as long as the run goes. An older bright-agent sends none of this, and the card reads **Waiting for the fuzzer** as before.
 
