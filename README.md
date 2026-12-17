@@ -918,7 +918,7 @@ Everything lives in the data folder, `~/.bright-workspace` by default:
 | `bin/` | The workspace, fuzzer and agent binaries in use |
 | `workspace.log` | The workspace's own log |
 
-Delete runs you no longer need from **History** (a run's **⋯ → Delete**, or **Select**, tick runs, then **Delete**). When the last active run ends, EVE also removes the Docker containers, images and volumes that its runs created.
+Delete runs you no longer need from **History** (a run's **⋯ → Delete**, or **Select**, tick runs, then **Delete**). When the last active run ends, EVE also removes the Docker containers, images and volumes that its runs created. From bright-agent v0.1.123, a run under EVE removes only its own Docker images, never those of an earlier run: those are EVE's to clean up, since a run that has ended can still be resumed or opened in the Lab, and other runs may build on its project image.
 
 ### Disk almost full
 
