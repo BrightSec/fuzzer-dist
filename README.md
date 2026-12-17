@@ -289,14 +289,16 @@ The left-hand bar has five sections:
 
 Until the Bright license and Inference checks pass, a **Finish setup** checklist shows on the Dashboard, the Runs page links to Settings instead of the upload box, and runs cannot start.
 
-The top bar shows how busy this machine is: **CPU**, **RAM** and **Disk** (the disk that holds your runs), plus a **Docker** chip when Docker keeps its data on another local disk. RAM and disk chips turn amber at 80% and red at 90%. The CPU chip turns amber at 90% and never red: a busy machine only makes runs slower. Hover over one, or focus it with the keyboard, for the details.
+The top bar shows how busy this machine is: **CPU**, **RAM** and **Disk** (the disk that holds your runs), plus a **Docker** chip. The RAM chip turns amber at 80% and red at 90%. A disk chip judges free space too: amber at 80% only while under 100 GB is free, and red at 90% only while under 40 GB is free, so a 1 TB disk at 91% with 84 GB free stays amber. The CPU chip turns amber at 90% and never red: a busy machine only makes runs slower. Hover over one, or focus it with the keyboard, for the details.
+
+The **Docker** chip is always there. When Docker keeps its data on another local disk, it shows that disk like the Disk chip. On the workspace disk it reads **Docker · same disk**, with the numbers in its details, since the Disk chip already warns for that disk. When `docker info` fails, it reads **Docker info unavailable:** and the reason.
 
 ![The top bar's resource chips: CPU 91% in amber (busy), RAM 58%, Disk 40%](docs/images/resource-bar.png)
 
 - On WSL 2, CPU and RAM are the WSL VM's, not the whole Windows PC's. With your runs inside the distro, the Disk chip is WSL's virtual disk, and a **Windows C:** chip shows the Windows drive that holds that disk's file (it cannot grow once C: is full).
-- With Docker Desktop (macOS, Windows, or Linux with Desktop), and likewise with colima or a remote Docker daemon, Docker's data sits inside the Docker Desktop VM, a colima VM or on the remote host, whose disk EVE cannot measure. There is no Docker chip then; the Disk chip's details give the size of Docker's data instead.
+- With Docker Desktop (macOS, Windows, or Linux with Desktop), and likewise with colima or a remote Docker daemon, Docker's data sits inside the Docker Desktop VM, a colima VM or on the remote host, whose disk EVE cannot measure. The Docker chip then shows no percentage; its details, and the Disk chip's, give the size of Docker's data instead.
 
-When a disk chip reaches 90%, see [Disk almost full](#disk-almost-full).
+When a disk chip turns red, see [Disk almost full](#disk-almost-full).
 
 The left-hand bar widens to show each section's name when you point at it or move into it with the keyboard. At its foot, **Byte calculator** and **Reference** (sanitizer and error terms) open a side panel, and **Versions** shows the builds in use. Terms with a **?** in logs and findings link to the same reference.
 
@@ -925,7 +927,7 @@ Delete runs you no longer need from **History** (a run's **⋯ → Delete**, or 
 
 ### Disk almost full
 
-When a disk chip in the top bar reaches 90%, a red **Disk almost full** notice opens at the top of the page. It names the disk and its free space, and asks Docker for leftover containers and images from bright-agent and EVE. **Review and clean up…** appears only when there are leftovers. The Docker Desktop VM's disk is not measured, so it never opens this notice; hover over the Disk chip to see how much Docker data it holds. On Windows, the **C:** chip is the drive that holds WSL's virtual disk file: that file cannot grow once C: is full, so C: can fill before WSL's own disk does.
+When a disk chip in the top bar turns red (90% used and under 40 GB free), a red **Disk almost full** notice opens at the top of the page. It names the disk and its free space, and lists leftover containers and images from bright-agent and EVE. EVE looks for them in the background, so the answer is usually there at once; while it is still looking, the notice says **Checking Docker for leftover containers and images…**. **Review and clean up…** appears only when there are leftovers. The Docker Desktop VM's disk is not measured, so it never opens this notice; hover over the Disk chip to see how much Docker data it holds. On Windows, the **C:** chip is the drive that holds WSL's virtual disk file: that file cannot grow once C: is full, so C: can fill before WSL's own disk does.
 
 ![Disk almost full: the workspace disk is 93% full, and 5 leftover items hold up to 5.3 GB](docs/images/disk-alert.png)
 
