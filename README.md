@@ -585,7 +585,7 @@ Around the drawing:
 
   ![RUN at the harness step and BUILD naming the current target's harness build (sample data)](docs/images/life-line-build.png)
 - **Targets** counts the functions identified and the harnesses built.
-- **This target's budget** is the executions this function has used of its limit. The tick on the ring is the quarter of the budget that an early stop never cuts.
+- **This target's budget** is the executions this function has used of its limit.
 - **Last 60 s** is the run's throughput, CPU and memory as the container reports them. Each sample sits at the time the fuzzer took it and holds until the next one, so a slow target draws steps, not drops. When no sample has come for more than three of its usual intervals, the line ends in a faint dashed tail and the numbers dim: they are still the last real reading.
 - On a phone-width screen the parts stack, the drawing first.
 
