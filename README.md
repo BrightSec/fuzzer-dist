@@ -501,6 +501,10 @@ Each run in progress is a tile under **In progress**: its name, the function it 
 
 Click a tile to open the full card. It shows how many targets EVE picked and how many are done, which one it is fuzzing, the findings so far, how long it has run, how many model tokens it has used, and how much disk the run takes. The steps along the top go from **Identifying tech stack** to **Report**. Harnesses are built ahead of the run: while EVE fuzzes and triages one target, it builds the next targets' harnesses. When a target is done and the next harness is not ready yet, the card shows the next target at **harness** until it is, then **fuzz**.
 
+**Where the time went.** From bright-agent v0.1.117, the run's duration (**running for**, or **ran for** once it ends) has a dotted underline. Point at it, tap it, or reach it with **Tab**, and a box shows where the time went: model inference, docker builds, fuzzing, and other when it is at least 5% of the run, each with a bar, then the wall time. These can run side by side; when they did, the box adds *Activities overlap, so the parts add up to more than the wall time.* While the run goes, the figures update about once a minute. **Escape** closes the box. **Ran** in History shows the same box. A run from an older bright-agent shows the plain duration.
+
+![Where the time went: model inference, docker builds and fuzzing of a run in progress, with the wall time (sample data)](docs/images/time-breakdown.png)
+
 A run stopped by the token limit says so on its card, for example **Stopped at the token limit (200M): 23 of 89 functions fuzzed**, or **Fixing stopped at the token limit (200M): 3 of 7 findings fixed** when only fixes were left. **Change it in Settings > Runs** opens `TOKEN_USAGE_CAP`. A run stopped by the scan time limit reads the same way, for example **Stopped at the scan time limit (480 min): 23 of 40 functions fuzzed**, and the link opens **Scan time limit**. **A campaign stopped: no progress for 30 min.** means one function's fuzzing stopped advancing and was ended; the run went on with the rest.
 
 When the token limit is well under what a large codebase needs, the run says so early, for example **Large codebase: 206 services. Searching all of them needs about 620M tokens. This run's cap is 200M.** with the cap it suggests and the highest-ranked services that will not be searched. The run itself goes on with the limit it started with. **Change it in Settings > Runs** opens `TOKEN_USAGE_CAP`; the new limit applies from the next run. The advice stays on the run after it ends; **Dismiss** hides it for that run in this browser. With two or more runs in progress, the run's tile shows **budget advice**. Needs a bright-agent that sends budget advice.
@@ -551,7 +555,7 @@ In the **Functions** list, a function that could not be harnessed says why under
 ![The Functions list with a failure reason under each failed function (sample data)](docs/images/functions-failure-reasons.png)
 
 - **Stop** ends the run.
-- The **⋯** menu has **Rename**, **Download logs** (every log of the run as one zip, to send to Bright support; its `build.log` holds the harness builds, the run log's `[build]` lines), **Open report**, **Fixes (patch)** when fixes were on, **Restart run**, and, while they apply, **Skip target** (stop fuzzing this function only: its row in the Functions list then reads *stopped early by user*, and its findings so far are still triaged) and **Skip fixes** (end the fix stage, keep the fixes already validated).
+- The **⋯** menu has **Rename**, **Download logs** (every log of the run as one zip, to send to Bright support; its `build.log` holds the harness builds, the run log's `[build]` lines), **Open report**, **Fixes (patch)** when fixes were on, **Restart run**, and, while they apply, **Skip the rest of discovery** (see [The target search](#the-target-search)), **Skip target** (stop fuzzing this function only: the card shows **skipping…** beside it, then **skipped** once the next target starts; its row in the Functions list then reads *stopped early by user*, and its findings so far are still triaged) and **Skip fixes** (end the fix stage, keep the fixes already validated).
 
 ### The life line
 
@@ -598,10 +602,18 @@ An upload with several services is searched for targets service by service. From
 - A **dim stub** is a service still queued.
 - A **pulsing cyan** branch is the service being searched now.
 - A **lit** branch has been searched. Each leaf is one target the search found, and the number is the count.
-- A **grey dashed** branch was not searched, with the reason: `token share reached`, `token limit`, `scan time limit` or `service cap`.
+- A **grey dashed** branch was not searched, with the reason: `token share reached`, `token limit`, `scan time limit`, `service cap`, or `excluded by instructions` for a service the run's **Guidance** left out (*"Skip billing"*). The code outside every service is named `code outside services`.
 - Point at a branch, or give the drawing keyboard focus and use the arrow keys, **Home**, **End**, **Enter** (pins the details) and **Escape**. The card shows the service's name, its files (when known), the targets found, the tokens and model turns its search used, and how long it took. With more than 24 services, names show only this way.
 - The top right counts two things: `found` is what the searches listed, and `fuzzing` is what the run will fuzz after duplicates and near-identical functions are dropped (`services searched 5/12, found 44, fuzzing 43 so far`).
 - bright-agent lists at most 200 services up front. On a larger repository the count reads `200+` (`Discovery 23/200+`) until a search says how many there are.
+
+While several services are searched at once (bright-agent v0.1.117 or later), the card's **Identifying functions** step counts them instead of naming one service, for example **7 running, 3 of 10 searched · 2 excluded · 19 found**, and every branch being searched pulses. Services excluded by instructions are not among the services to search: they are counted apart, here and in the **Discovery** chip. An agent that searches one service at a time reads as before.
+
+![The Identifying functions step while several services are searched at once (sample data)](docs/images/run-card-concurrent-search.png)
+
+**Skip the rest.** While services are still queued, the **Identifying functions** step has a **Skip the rest** button, and the **⋯** menu has **Skip the rest of discovery**. Both ask first, for example *Stops searching after the current service; 6 services won't be searched. Fuzzing starts with the 47 targets found so far.* **Skip the rest** confirms; **Cancel** or **Escape** keeps searching. The step then reads **skipping…**, and **skipped by** and your name, in gold, once bright-agent confirms. You can skip your own runs; the admin can skip any run. The skip needs a bright-agent that supports it: with one that does not, the step reads **not confirmed by the agent** after 2 minutes and the search goes on.
+
+![Skip the rest on the Identifying functions step, with its confirm line (sample data)](docs/images/skip-discovery.png)
 
 When the first target starts fuzzing, the drawing fades over to its tree. The **Discovery 5/12** chip next to the title switches back to the search, and again to the tree, for as long as the run goes. An older bright-agent sends none of this, and the card reads **Waiting for the fuzzer** as before.
 
@@ -613,9 +625,14 @@ The **2D | 3D** switch next to the title shows both drawings in 3D. 2D stays the
 
 - **The tree** keeps its 2D layout and rises by time: the seed set sits on the floor, and each input sits higher the later it was found. A lineage that keeps finding code climbs.
 - **The target search** puts the services on a sphere around the repository, the first one searched at the top. Business code, tooling and UI read as bands from top to bottom, with a faint ring where each band starts.
-- **Moving around:** drag to turn it, and double-click or press **Reset view** to go back. To zoom, click into the drawing first and then scroll (until then the wheel scrolls the page), or pinch; **Escape** or a click elsewhere lets go. With the drawing focused, the arrow keys turn it, **+** and **−** zoom, **0** resets, and **Page Up** and **Page Down** step through the points.
+- Lines glow as in 2D, a fork that found code, the seed set and a finding have the same halos as in 2D, and a finding that lands rings once. A quiet or pruned lineage stays dim grey.
+- **Moving around:** drag to turn it, and double-click or press **Reset view** to go back. To zoom, click into the drawing first and then scroll (until then the wheel scrolls the page), or pinch; **Escape** or a click elsewhere lets go. The wheel and pinch zoom toward the point under the pointer, so the spot you aim at stays put. With the drawing focused, the arrow keys turn it, **+** and **−** zoom, **0** resets, and **Page Up** and **Page Down** step through the points.
 - Pointing at a point shows the same details as in 2D. A slow turn runs until you touch it. With reduced motion set in your system, nothing turns or animates.
 - 3D needs WebGL. Without it, the switch stays on 2D.
+
+**Full screen**, next to **Reset view**, puts the life line on the whole screen, in 2D and in 3D. The 2D | 3D switch and the legend stay; the run lanes and the side boxes (**Targets**, the budget, **Last 60 s**) step aside so the drawing fills the screen. **Escape** or **Exit full screen** brings it back. The button is hidden in a browser without full screen.
+
+![The life line in full screen, in 3D (sample run on public targets)](docs/images/life-line-full-screen.png)
 
 ![The tree in 3D: lineages rising from the seed set, the later finds higher (sample run on public targets)](docs/images/life-line-3d-tree.png)
 
@@ -831,11 +848,15 @@ The confirm dialog says what happens to your work:
 - **Runs still starting stop.** A run that is still unpacking and fetching tools has no agent yet. It is marked **Interrupted**, and the dialog lists these runs by name. Use **⋯ → Restart run** on them afterwards.
 - **A Lab AI turn in progress is cut off.** Labs stay open, and the conversation is kept up to its last step.
 
+![The Restart EVE dialog: what happens to running runs, runs still starting and a Lab AI turn (sample data)](docs/images/restart-eve.png)
+
 Tick **Also check for updates now** to download the latest bright-agent and fuzzer before the restart, and to restart into a newer EVE release if there is one. Runs already going keep the builds they started with. This option is off when EVE is air-gapped, a tool is pinned on the command line, or `WORKSPACE_NO_SELF_UPDATE` is set. If it finds a newer EVE while a Lab AI is in the middle of a turn, EVE waits for that turn first, for up to 5 minutes.
 
 While EVE restarts, the page shows **Restarting EVE…** and reconnects by itself. When it is back, one line says the versions now running, that the settings were reloaded, and how many runs reconnected.
 
 When `.env` changes outside EVE after EVE read it, Settings shows a notice at the top with a **Restart EVE…** button. Until you restart, EVE and new runs use the values it read before. **Save settings** loads the file too. Save writes only the settings you changed and keeps everything else in the file as it is: lines you added by hand, comments, blank lines and their order.
+
+![The notice at the top of Settings after .env changed outside EVE, with its Restart EVE button (sample data)](docs/images/env-changed.png)
 
 ### The API
 
