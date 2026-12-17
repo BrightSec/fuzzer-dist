@@ -454,7 +454,7 @@ Saving runs the **System check** on the **Status** tab. It also runs at startup,
 
 A green line is fine. A yellow line is a warning and says what to do; runs can still start. A red line blocks runs until you fix it. When a line fails, the **Status** tab shows a badge.
 
-Below the check, **EVE log** shows what EVE itself is doing: startup, tool and update checks, runs starting and ending, and errors. At the bottom, **Restart EVE** restarts it (see [Restart EVE](#restart-eve)).
+Below the check, **EVE log** shows what EVE itself is doing: startup, tool and update checks, runs starting and ending, and errors. Below it, the **Restart EVE** panel has **Restart EVE…** (see [Restart EVE](#restart-eve)).
 
 ---
 
@@ -501,7 +501,7 @@ Each run in progress is a tile under **In progress**: its name, the function it 
 
 Click a tile to open the full card. It shows how many targets EVE picked and how many are done, which one it is fuzzing, the findings so far, how long it has run, how many model tokens it has used, and how much disk the run takes. The steps along the top go from **Identifying tech stack** to **Report**. Harnesses are built ahead of the run: while EVE fuzzes and triages one target, it builds the next targets' harnesses. When a target is done and the next harness is not ready yet, the card shows the next target at **harness** until it is, then **fuzz**.
 
-**Where the time went.** The run's duration (**running for**, or **ran for** once it ends) has a dotted underline. Point at it, tap it, or reach it with **Tab**, and a box shows where the time went: model inference, docker builds, fuzzing, and other when it is at least 5% of the run, each with a bar, then the wall time. These can run side by side; when they did, the box adds *Activities overlap, so the parts add up to more than the wall time.* While the run goes, the figures update about once a minute. **Escape** closes the box. **Ran** in History shows the same box. Needs bright-agent v0.1.117 or later; a run from an older bright-agent shows the plain duration.
+**Where the time went.** The run's duration (**running for**, or **ran for** once it ends) has a dotted underline. Point at it, tap it, or reach it with **Tab**, and a box shows where the time went: model inference, docker builds, fuzzing, and other when it is at least 5% of the run, each with a bar, then the wall time. These can run side by side; when they did, the box adds *Activities overlap, so the parts add up to more than the wall time.* While the run goes, bright-agent sends new figures about once a minute. **Escape** closes the box. **Ran** in History shows the same box. Needs bright-agent v0.1.117 or later; a run from an older bright-agent shows the plain duration.
 
 ![Where the time went: model inference, docker builds and fuzzing of a run in progress, with the wall time (sample data)](docs/images/time-breakdown.png)
 
@@ -607,13 +607,13 @@ An upload with several services is searched for targets service by service. From
 - The top right counts two things: `found` is what the searches listed, and `fuzzing` is what the run will fuzz after duplicates and near-identical functions are dropped (`services searched 5/12, found 44, fuzzing 43 so far`).
 - bright-agent lists at most 200 services up front. On a larger repository the count reads `200+` (`Discovery 23/200+`) until a search says how many there are.
 
-While several services are searched at once (bright-agent v0.1.117 or later), the card's **Identifying functions** step counts them instead of naming one service, for example **7 running, 3 of 10 searched · 2 excluded · 19 found**, and every branch being searched pulses. Services excluded by instructions are not among the services to search: they are counted apart, here and in the **Discovery** chip. An agent that searches one service at a time reads as before.
+While several services are searched at once (bright-agent v0.1.117 or later), the card's **Identifying functions** step counts them instead of naming one service, for example **7 running, 3 of 10 searched · 2 excluded · 19 found**, and every branch being searched pulses. Services excluded by instructions are not among the services to search: the step and the target search's counter give their number apart, and the **Discovery** chip leaves them out of its total. An agent that searches one service at a time reads as before.
 
 ![The Identifying functions step while several services are searched at once (sample data)](docs/images/run-card-concurrent-search.png)
 
-**Skip the rest.** While services are still queued, the **Identifying functions** step has a **Skip the rest** button, and the **⋯** menu has **Skip the rest of discovery**. Both ask first, for example *Stops searching after the current service; 6 services won't be searched. Fuzzing starts with the 44 targets found so far.* **Skip the rest** confirms; **Cancel** or **Escape** keeps searching. The step then reads **skipping…**, and **skipped by** and your name, in gold, once bright-agent confirms. You can skip your own runs; the admin can skip any run. The skip needs a bright-agent that supports it: with one that does not, the step reads **not confirmed by the agent** after 2 minutes and the search goes on.
+**Skip the rest.** While services are still queued, even when the first targets are already being fuzzed and the step shows ✓, the **Identifying functions** step has a **Skip the rest** button, and the **⋯** menu has **Skip the rest of discovery**. Both ask first, for example *Stops searching after the current service; 6 services won't be searched. Fuzzing starts with the 44 targets found so far.* **Skip the rest** confirms; **Cancel** or **Escape** keeps searching. The step then reads **skipping…**, and **skipped by** and your name, in gold, once bright-agent confirms (just **skipped** when EVE has no sign-in). You can skip your own runs; the admin can skip any run. The skip needs a bright-agent that supports it: with one that does not, the step reads **not confirmed by the agent** after 2 minutes and the search goes on.
 
-![Skip the rest on the Identifying functions step, with its confirm line (sample data)](docs/images/skip-discovery.png)
+![The confirm line of Skip the rest on a run card, with services still queued while the first target is fuzzed (sample data)](docs/images/skip-discovery.png)
 
 When the first target starts fuzzing, the drawing fades over to its tree. The **Discovery 5/12** chip next to the title switches back to the search, and again to the tree, for as long as the run goes. An older bright-agent sends none of this, and the card reads **Waiting for the fuzzer** as before.
 
