@@ -131,7 +131,7 @@ Anything else a build calls is refused and logged as `[Egress] blocked <host>:<p
 
 | Host | Purpose | Who connects |
 |---|---|---|
-| `api.github.com` | Update check every 10 minutes: latest release of the workspace, fuzzer and bright-agent. `WORKSPACE_NO_SELF_UPDATE` stops only EVE's own self-update | EVE |
+| `api.github.com` | Update checks: EVE's own release every 10 minutes; the latest bright-agent and fuzzer when a run starts (at most once every 10 minutes), when EVE starts or updates, and on **Check for updates**. `WORKSPACE_NO_SELF_UPDATE` stops only EVE's own self-update | EVE |
 | `github.com`, `release-assets.githubusercontent.com` | Download of those releases | EVE |
 | Docker Hub (or your mirror) | `alpine:3`, pulled once, to delete root-owned files when you delete a run | Docker on the host |
 
@@ -849,7 +849,7 @@ Static analysis tools report many results that never happen at runtime. EVE can 
 
 ### Updates
 
-When installed with `--install` or `--install-daemon`, EVE checks for a new release shortly after it starts and then every 10 minutes. It updates itself in place and reconnects to the runs in progress. If a Lab AI is in the middle of a turn, EVE waits for it first. Each run also uses the latest bright-agent and fuzzer, verified against their checksums. bright-agent is the agent that picks targets, builds harnesses and triages what the fuzzer finds.
+When installed with `--install` or `--install-daemon`, EVE checks for a new release shortly after it starts and then every 10 minutes. It updates itself in place and reconnects to the runs in progress. If a Lab AI is in the middle of a turn, EVE waits for it first. bright-agent (the agent that picks targets, builds harnesses and triages what the fuzzer finds) and the fuzzer are checked on their own schedule, not by that timer: when a run starts (unless EVE checked in the last 10 minutes), when EVE starts or updates itself, and when you click **Check for updates** (under **?** at the top right). They are verified against their checksums before use. So a new run uses the newest bright-agent and fuzzer EVE has seen in the last 10 minutes. While no run starts, **Tools & updates** keeps showing the older bright-agent until the next run, EVE update or **Check for updates**. Runs already in progress keep the build they started with.
 
 A browser tab that was open during an update shows a notice. You never need a hard refresh: a normal reload always loads the new version.
 
