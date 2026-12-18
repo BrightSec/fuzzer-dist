@@ -560,7 +560,7 @@ Click the card to open the run's full view. Its **Functions** list shows each fu
 
 ![The Functions list of a run: a language tag and file per function (sample data)](docs/images/functions-list.png)
 
-- **Functions (N)** lists every function EVE picked, in the order it fuzzes them: up to 10,000 from bright-agent v0.1.132, the first 200 before that. Functions left out as client-only code are not listed. A small tag before each name gives its language (C++, C, Python, Java, Kotlin, Go, JS/TS, Rust, PHP, Ruby, C# or Crystal), as bright-agent reports it or, failing that, from the file's extension. A `.h` file or an unknown extension gets no tag. Each row's source file fills in as soon as the functions are identified, before any harness is built. For an archive of several services, the path starts with the service's folder, shown brighter.
+- **Functions (N)** lists every function EVE picked, in the order it fuzzes them: up to 10,000 from bright-agent v0.1.132. Functions left out as client-only code are not listed. A small tag before each name gives its language (C++, C, Python, Java, Kotlin, Go, JS/TS, Rust, PHP, Ruby, C# or Crystal), as bright-agent reports it or, failing that, from the file's extension. A `.h` file or an unknown extension gets no tag. Each row's source file fills in as soon as the functions are identified, before any harness is built. For an archive of several services, the path starts with the service's folder, shown brighter.
 
   From fuzzer v0.66.7, every target is its own row, also when several share a name, such as the `POST` handlers of a Next.js app: each `POST` row has its own file, state, faults, budget and coverage line.
 
