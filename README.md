@@ -484,7 +484,7 @@ Below the check, **EVE log** shows what EVE itself is doing: startup, tool and u
 
 **Pull-request runs.** From bright-agent v0.1.117, a fuzzing run scoped to a pull request (or a CI gate) uses the token limit from **Settings → Runs** (`TOKEN_USAGE_CAP`) like every run, and stops after `BRIGHT_PR_TIME_LIMIT` minutes, 60 unless set (before: 15). When it is unset, a set **Scan time limit** applies instead. Like the scan time limit, it replaces the CI job's own timeout, so a CI job with a 60 minute timeout should set it a few minutes lower.
 
-**Run from a repository link.** With `REPO_ACCESS_TOKEN` set, the Runs page also shows a **Run from a repository link** box. Paste a GitHub, GitLab, Azure DevOps or Bitbucket URL. EVE clones it and fuzzes the whole repository. With **Fix findings** on, it opens a pull request with the fixes. From bright-agent v0.1.127, a public repository still runs when its token is rejected, but with no pull request (see `REPO_ACCESS_TOKEN` under [Runs](#runs)).
+**Run from a repository link.** With `REPO_ACCESS_TOKEN` set, the Runs page also shows a **Run from a repository link** box. Paste a GitHub, GitLab, Azure DevOps or Bitbucket URL. EVE clones it and fuzzes the whole repository. Run from a repository link accepts HTTPS and SSH links; SSH links are cloned over HTTPS with the token (`git@github.com:acme/shop.git` and `ssh://git@gitlab.com/group/project.git` work, and so does `git@ssh.dev.azure.com:v3/org/project/repo`). A link EVE cannot use is refused with the reason under the box. With **Fix findings** on, it opens a pull request with the fixes. From bright-agent v0.1.127, a public repository still runs when its token is rejected, but with no pull request (see `REPO_ACCESS_TOKEN` under [Runs](#runs)).
 
 Uploads can be up to 2 GB, and up to 8 GB once unpacked. A `.zip` made by a Windows tool that names its folders with backslashes (`proj\docs\`) unpacks with those folders, like any other zip.
 
@@ -496,7 +496,7 @@ Uploads can be up to 2 GB, and up to 8 GB once unpacked. A `.zip` made by a Wind
 
 ### Repos
 
-A **repo** keeps one codebase's targets, settings and history across runs. Open **Repos** in the left rail.
+A **repo** keeps one codebase's targets, settings and history across runs. Open **Repos** in the left rail. A click anywhere on a repo's row opens its page; links and buttons in the row keep their own action.
 
 ![The Repos page: four repos and a line offering to link three runs (sample data)](docs/images/repos.png)
 
@@ -504,9 +504,11 @@ A **repo** keeps one codebase's targets, settings and history across runs. Open 
 
   ![Review repos: proposed links with their match, each with Not this (sample data)](docs/images/repo-review.png)
 
-- **New run** asks which repo the run belongs to (or a new repo, or none). For a known repo it offers **Reuse saved targets**: services whose files changed since the saved snapshot are searched again, and the rest keep their targets. The repo's settings show as chips.
+- **New run** asks which repo the run belongs to (or a new repo, or none). From fuzzer v0.66.6, a run from a repository link joins the repo that already holds that link, and a link no repo has preselects **New repo** with the repository's name, so starting the run creates the repo (pick **No repo** for a one-off run). For a known repo it offers **Reuse saved targets**: services whose files changed since the saved snapshot are searched again, and the rest keep their targets. The repo's settings show as chips.
 
   <img src="docs/images/new-run-repo.png" alt="The New run dialog with the Repo and Targets lines and the repo's settings chips (sample data)" width="560">
+
+  <img src="docs/images/new-run-link-new-repo.png" alt="New run from a repository link no repo has: New repo is preselected with the name services (sample data)" width="560">
 
 - **Saved discovery** (repo page tab) shows the target list saved from the repo's last full run, per service. Only a full run saves it: no focus, no service cap, no skipped search, not a pull-request run.
 
