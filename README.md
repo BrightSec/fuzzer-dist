@@ -494,6 +494,32 @@ Uploads can be up to 2 GB, and up to 8 GB once unpacked. A `.zip` made by a Wind
 
 **A large Next.js app.** From bright-agent v0.1.114, a Next.js service, or a Next.js project at the archive root, with at least 8 API areas or 30 route handler files (`app/**/route.ts` and `pages/api/**`) is searched in route-group passes. Each pass reads a list of about 10 route handlers, grouped by API area (the folder after `api/`, for example `api/links/...`), and follows what they call. A last pass then searches the rest of the code. So a large app's API areas are all read, not only the ones a single search gets to. Functions are then taken from the passes in turn, so a cap on functions leaves every group some. The token limit and scan time limit are checked before each pass, as they are before each service. A smaller Next.js app, and every other stack, is searched as before.
 
+### Repos
+
+A **repo** keeps one codebase's targets, settings and history across runs. Open **Repos** in the left rail.
+
+![The Repos page: four repos and a line offering to link three runs (sample data)](docs/images/repos.png)
+
+- **Linking runs.** EVE suggests which runs belong to which repo: by URL for repository runs and by their files for uploads, as *Same repository*, *Looks like payments-api (97% match)* or *Fork of payments-api*. **Review** lists them; tick the runs and press **Link**. Nothing is linked until you confirm, and a run's files do not change until you do.
+
+  ![Review repos: proposed links with their match, each with Not this (sample data)](docs/images/repo-review.png)
+
+- **New run** asks which repo the run belongs to (or a new repo, or none). For a known repo it offers **Reuse saved targets**: services whose files changed since the saved snapshot are searched again, and the rest keep their targets. The repo's settings show as chips.
+
+  <img src="docs/images/new-run-repo.png" alt="The New run dialog with the Repo and Targets lines and the repo's settings chips (sample data)" width="560">
+
+- **Saved discovery** (repo page tab) shows the target list saved from the repo's last full run, per service. Only a full run saves it: no focus, no service cap, no skipped search, not a pull-request run.
+
+  ![A repo's Saved discovery tab (sample data)](docs/images/repo-saved-discovery.png)
+
+- **Settings** (repo page tab) holds the repo's own run defaults: token limit, identification share, build lanes, which saved registry keys its runs get, extra egress hosts, excluded paths and standing guidance. They apply to that repo's runs only, never to EVE's own settings or `.env`.
+
+  ![A repo's Settings tab (sample data)](docs/images/repo-settings.png)
+
+- **Monitor** (repo page tab) checks the repo's watched branches and open pull requests every 10 minutes, read only, with the repository token from Settings. When one moves, a **Run now?** card asks first; a card nobody answers starts nothing. **Run on every new commit to these branches without asking** is off by default. A pull-request run compares with its base branch and fuzzes only the services it changes.
+
+  ![A repo's Monitor tab with Run now? cards for a branch and a pull request (sample data)](docs/images/repo-monitor.png)
+
 ---
 
 ## 7. Follow a run and read the results
@@ -503,6 +529,10 @@ Uploads can be up to 2 GB, and up to 8 GB once unpacked. A `.zip` made by a Wind
 Each run in progress is a tile under **In progress**: its name, the function it is on, findings by severity, and progress through its targets.
 
 ![Four runs in progress as tiles under the upload box (sample data)](docs/images/live-tiles.png)
+
+A tile's chips (such as `skip?`) and its target count wrap under the severity pills when the tile is narrow, so the count is never cut off.
+
+![Run tiles above an opened run: the target count and the skip? chip on their own line (sample data)](docs/images/live-tiles-wrap.png)
 
 Click a tile to open the full card. It shows how many targets EVE picked and how many are done, which one it is fuzzing, the findings so far, how long it has run, how many model tokens it has used, and how much disk the run takes. The steps along the top go from **Identifying tech stack** to **Report**. Harnesses are built ahead of the run: while EVE fuzzes and triages one target, it builds the next targets' harnesses. When a target is done and the next harness is not ready yet, the card shows the next target at **harness** until it is, then **fuzz**.
 
@@ -572,7 +602,9 @@ In the **Functions** list, a function that could not be harnessed says why under
 
 ![The Functions list with a failure reason under each failed function (sample data)](docs/images/functions-failure-reasons.png)
 
-- **Stop** ends the run.
+- **Stop** ends the run. When a stop has to wait for triage of faults already found, the run card shows **Stopping: finishing triage of N fault(s) (up to M min)**, and EVE waits up to twice that time before it ends the run (bright-agent v0.1.127 or later; with an older agent EVE waits 5 minutes, as before). The wait survives an EVE restart.
+
+  ![A run card stopping: finishing triage of 1 fault (up to 15 min) (sample data)](docs/images/run-card-stopping.png)
 - The **⋯** menu has **Rename**, **Download logs** (every log of the run as one zip, to send to Bright support; its `build.log` holds the harness builds, the run log's `[build]` lines), **Open report**, **Fixes (patch)** when fixes were on, **Restart run**, and, while they apply, **Change token limit** (Admin only, see above), **Skip the rest of discovery** (see [The target search](#the-target-search)), **Skip target** (stop fuzzing this function only: the card shows **skipping…** beside it, then **skipped** once the next target starts; its row in the Functions list then reads *stopped early by user*, and its findings so far are still triaged; from bright-agent v0.1.130, with an EVE that sends the target's place in the plan, it stops only the function the card names even when several targets share a name, such as the `POST` handlers of a Next.js app, and a skip for a target that has already ended does nothing; an older EVE skips by name, as before) and **Skip fixes** (end the fix stage, keep the fixes already validated). At the bottom of the menu is the run's id, for example `20261217-093648-d36486`, with **Copy**; the run page shows it too, in its header. Give this id when you ask Bright support about a run.
 
 **Restart run.** **⋯ → Restart run** starts a new run from the same source; the old run is kept. When the run saved its target list, **Reuse saved targets** is ticked: the new run takes that list (**This run** and its name, with the target count, the commit and when it was saved) and skips the target search for what the list covers. Untick it to search from scratch. It is not offered, and the dialog says why, when the run has no list, its target search was skipped, or the run was focused or capped. The list is passed to that one run only, never through EVE's own environment or `.env`.
@@ -580,6 +612,10 @@ In the **Functions** list, a function that could not be harnessed says why under
 ![Restart run with Reuse saved targets ticked: This run's list of 1 target, same source, so the target search is skipped (sample data)](docs/images/restart-reuse.png)
 
 **Skip suggestions.** While a target is fuzzed, EVE offers to skip it when no new code edge or finding came for 10 minutes, or when the last 3 progress reports were all under 200 executions/s. Choose **Skip to next target** or **Keep fuzzing**. **Keep fuzzing** holds the suggestion back for that target for 10 minutes; EVE keeps this in memory, so after an EVE restart it can ask again sooner. Nothing happens if you don't answer: the agent never skips a target by itself. A run waiting on one shows a `skip?` chip on its tile. The admin can answer on any run, an **Operate** token on the runs it started; a **Read** token sees the card without buttons. Needs a bright-agent that sends `fuzz_progress`. A target whose harness makes no executions for 5 minutes is failed, not skipped, and shows *No executions for 5 min*.
+
+**Restart storm.** When a target's harness restarts on nearly every execution, the card says so and offers **Skip to next target** or **Keep fuzzing**. Below the question it shows whether the harness is being rebuilt (the campaign keeps fuzzing until the rebuilt one takes over), that no rebuild is left, or that the rebuilt harness took over. Nothing happens if you don't answer, and **Keep fuzzing** is kept for that target and campaign, even across an EVE restart. A storm on the rebuilt harness asks again. Needs bright-agent v0.1.129 or later.
+
+![The restart storm card while the harness is rebuilt: Skip to next target or Keep fuzzing (sample data)](docs/images/restart-storm-card.png)
 
 ### The life line
 
@@ -597,9 +633,10 @@ Reading it:
 - A **glowing dot** is a fork whose inputs found 3 or more new code edges between them. The biggest forks are labelled with that count (`+48 new edges`) at the outer end of their branch; at most three labels show, and one that would land on another is left off.
 - The **small rings** at the ends are the newest inputs of each branch.
 - A **magenta dot** is a finding, on the input that caused it. It arrives with one short ring.
+- A **crossover** is drawn as a second, thinner limb from the donor's tip to a point on the child's limb, in a blend of both lineages' colours (legend: **crossover**). Only crossovers that found code are drawn, the 24 that found the most, and the hover names both parents. In 2D and in 3D.
 - **Dim** is an input the engine has pruned, or a lineage that has stopped finding code. A lineage that has just gone quiet stays drawn, dim and short, for about a minute, then fades out; the rest are only counted under the centre (`seed: 3,005 edges, 278 quiet lineages`). When every lineage has gone quiet, they are all drawn dimmed.
 - Motion says what is happening and nothing more: a new input grows out of its parent, the tree glides when it rearranges, the newest inputs are brighter for a few seconds, and the tips of lineages still finding code pulse slowly. A card where nothing changes does no work. With your system's **reduce motion** setting on, nothing moves.
-- Point at anything, or give the drawing keyboard focus and use the arrow keys, **Home**, **End** and **Escape**, and the top right of the card says what that input was: the edges it found, the run's coverage when it arrived, its lineage and generation, and the mutations behind it, such as `insert 2 bytes into t0` or `arith w45 +30`. Mutation labels name what was changed and how much, never any of the input's own bytes. Before bright-agent v0.1.130, inputs reached EVE without their parent, mutations or outcome, so a finding's hover could read *Finding: undefined*; from v0.1.130 the hover names the finding's outcome and each input's parent.
+- Point at anything, or give the drawing keyboard focus and use the arrow keys, **Home**, **End** and **Escape**, and the top right of the card says what that input was: the edges it found, the run's coverage when it arrived, its lineage and generation, and the mutations behind it, such as `insert 2 bytes into t0` or `arith w45 +30`. Mutation labels name what was changed and how much, never any of the input's own bytes. Before bright-agent v0.1.130, inputs reached EVE without their parent, mutations or outcome, so a finding's hover could read *Finding: undefined*; from v0.1.130 the hover names the finding's outcome and each input's parent. From fuzzer v0.66.4, a target fuzzed again in the same run (after a harness rebuild) starts a fresh tree, so the second campaign never shows the first one's inputs or findings, and a finding's hover reads its class, or plain *Finding*, never *undefined*.
 
 A fork the hover calls **implied** is one the fuzzer could not name: its own parent had already left the kept history, so the drawing shows that the branch divided there without claiming which input did it. Everything else is the fuzzer's own chain.
 
@@ -611,6 +648,7 @@ Around the drawing:
 - **Targets** counts the functions identified and the harnesses built.
 - **This target's budget** is the executions this function has used of its limit.
 - **Last 60 s** is the run's throughput, CPU and memory as the container reports them. Each sample sits at the time the fuzzer took it and holds until the next one, so a slow target draws steps, not drops. When no sample has come for more than three of its usual intervals, the line ends in a faint dashed tail and the numbers dim: they are still the last real reading. From fuzzer v0.66.3, with a bright-agent that relays them (the release after v0.1.128), the samples come from the fuzzer's own once-a-second stats (`fuzz_stats`), so a slow target still gets a reading every second between its scored batches.
+- **Blocked hosts** lists the hosts the current target tried to reach and the network policy refused, as `host:port` with the number of attempts, most first (probe and fuzz together). It shows the top 5 and "+N more hosts" for the rest. It is for information only: nothing in it can be allowed, and every host stays blocked. The box needs bright-agent v0.1.129 or newer. It is hidden when the target has tried no blocked host and in the discovery view. A host can take up to 30 s to show after its first refusal.
 - On a phone-width screen the parts stack, the drawing first.
 
 <img src="docs/images/life-line-narrow.png" alt="The life line on a phone-width screen, with the panels stacked under the drawing" width="360">
@@ -1019,7 +1057,7 @@ Start with **Settings → Status**. Every line of the System check explains what
 
 ## The fuzzer CLI on its own
 
-The workspace manages the fuzzer for you. To use the engine directly, download it the same way:
+The workspace manages the fuzzer for you. From fuzzer v0.66.4, its structure-aware parser also reads Windows registry hive and BMP inputs as typed structures, so it mutates them field by field instead of as plain bytes. To use the engine directly, download it the same way:
 
 ```sh
 curl -fLO https://github.com/BrightSec/fuzzer-dist/releases/latest/download/fuzzer-linux-x64
