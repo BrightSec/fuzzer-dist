@@ -605,6 +605,12 @@ When the token limit is well under what a large codebase needs, the run says so 
 
 ![An open run card mid-run: target 3 of 7, with the other runs as tiles above it (sample data)](docs/images/run-card.png)
 
+**A run over several services, while it still searches them.** A bright-agent that searches the services one at a time and fuzzes the first ones meanwhile tells EVE after each service. Until the last service is searched, the total is what is known so far and only grows: the card reads **12 / 40+ targets done · discovering service 9 of 38**, and **Identifying functions** stays active beside **Fuzzing targets**. When a service adds functions, the count grows with a short **+4** beside it and the new rows are briefly marked in **Functions**; the bar keeps its place, with a hatched end for the services not searched yet. When the token limit or the scan time limit left services unsearched, the card says **2 services not searched**; hover or focus it for their names and why. A single project, and an older bright-agent, show the card as before.
+
+![A run card while services are still searched: 12 / 40+ targets done, discovering service 9 of 38 (sample data)](docs/images/run-card-provisional.png)
+
+![A run card after the last search: 2 services not searched, with names and reasons on hover (sample data)](docs/images/run-card-services-skipped.png)
+
 Above the steps, the card draws the run's **life line** as it happens: see [The life line](#the-life-line) below.
 
 Click the card to open the run's full view. Its **Functions** list shows each function's language (C++, Python and so on) and file as soon as EVE has picked the targets, before any harness is built. A PHP script that handles a request itself, with no function to call, is listed as a target named after its file, such as `pages/view.php (request handler)`, and gets a PHP harness that feeds it the request (bright-agent v0.1.111 or later).
