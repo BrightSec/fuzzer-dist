@@ -715,6 +715,7 @@ Around the drawing:
 - **RUN** shows the current target's own cycle, **harness → fuzz → triage**, and **BUILD** shows the harness being built: one for a target ahead (`xmlSAX2StartElementNs: building in background`, then `harness ready`), or, while the current target waits on its own, that one (`htmlParseDocument: building harness`). With neither it reads **Nothing building**.
 
   ![RUN at the harness step and BUILD naming the current target's harness build (sample data)](docs/images/life-line-build.png)
+- A gold **"N slow replies (host busy)"** after the exec/s in the readout at the top right means replies were slow because the host was busy, not that the harness hung. It shows only when there are any.
 - **Targets** counts the functions identified and the harnesses built.
 - **This target's budget** is the executions this function has used of its limit.
 - **Last 60 s** is the run's throughput, CPU and memory as the container reports them. Each sample sits at the time the fuzzer took it and holds until the next one, so a slow target draws steps, not drops. When no sample has come for more than three of its usual intervals, the line ends in a faint dashed tail and the numbers dim: they are still the last real reading. From fuzzer v0.66.3, with a bright-agent that relays them (the release after v0.1.128), the samples come from the fuzzer's own once-a-second stats (`fuzz_stats`), so a slow target still gets a reading every second between its scored batches.
