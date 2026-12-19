@@ -727,7 +727,7 @@ Before the first input arrives the drawing says **Waiting for the fuzzer**, and 
 
 #### What it is trying
 
-From fuzzer v0.66.11, the life line also shows what the fuzzer is trying, on every campaign. The fuzzer samples about five of its tries a second and counts all of them by kind of mutation over the last minute. Sampling only reads what the search already knows, so the run is the same with it on or off.
+The life line also shows what the fuzzer is trying, on every campaign. The fuzzer samples about five of its tries a second and counts all of them by kind of mutation over the last minute. Sampling only reads what the search already knows, so the run is the same with it on or off.
 
 - **Sparks** leave the input each try came from, coloured by kind: **byte edits**, **value flips**, **structure** (repeat, duplicate, move or remove a part), **grafts** (material from another input; the label says which lineage) and **crossover**. While new edges keep arriving they are faint, about two a second, without labels. After 30 seconds without a new edge they show in full: five a second, the newest three labelled with the mutation in the same words as the hover (`repeat items ×7`, `flip price to another value`).
 - A try that reached a **new loop count** (a loop ran more or fewer times than ever before) without a new edge is kept. It flashes amber on its input, with its label, and stays as a faint amber dot for a minute (legend: **new loop count**).
