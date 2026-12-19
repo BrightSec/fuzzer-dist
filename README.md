@@ -725,6 +725,22 @@ Around the drawing:
 
 Before the first input arrives the drawing says **Waiting for the fuzzer**, and between runs **No campaign yet**.
 
+#### What it is trying
+
+From fuzzer v0.66.10, the life line also shows what the fuzzer is trying, on every campaign. The fuzzer samples about five of its tries a second and counts all of them by kind of mutation over the last minute. Sampling only reads what the search already knows, so the run is the same with it on or off.
+
+- **Sparks** leave the input each try came from, coloured by kind: **byte edits**, **value flips**, **structure** (repeat, duplicate, move or remove a part), **grafts** (material from another input; the label says which lineage) and **crossover**. While new edges keep arriving they are faint, about two a second, without labels. After 30 seconds without a new edge they show in full: five a second, the newest three labelled with the mutation in the same words as the hover (`repeat items ×7`, `flip price to another value`).
+- A try that reached a **new loop count** (a loop ran more or fewer times than ever before) without a new edge is kept. It flashes amber on its input, with its label, and stays as a faint amber dot for a minute (legend: **new loop count**).
+- **Trying now**, under the drawing, counts the last 60 seconds: tries, how many were kept (new edges and new loop counts), how long since the last new edge, the mix by kind with each kind's keeps, and the fields tried most. **Last 60 s** adds the **new loop counts** row.
+
+![The life line after a minute without a new edge: sparks labelled with what they changed, a new loop count flashing amber, and Trying now under the tree (public stand-in harness, sample run)](docs/images/life-line-trying.png)
+
+While a run is still finding code, the sparks stay faint and the ticker shows which kinds of mutation are producing the forks:
+
+![The life line while edges are still arriving: faint unlabelled sparks and the Trying now ticker (public stand-in harness, sample run)](docs/images/life-line-trying-growing.png)
+
+With **reduce motion** on, the ticker shows and no sparks are drawn.
+
 #### The target search
 
 An upload with several services is searched for targets service by service. From bright-agent v0.1.117, several services are searched at once: up to `BRIGHT_IDENTIFY_CONCURRENCY` (default `10`; `1` searches them one after another, set in `~/.bright-workspace/.env` like `BRIGHT_IDENTIFY_SHARE`). Up to 10 services, each gets its own search agent; above that, one agent per 5 services, never more than `BRIGHT_IDENTIFY_CONCURRENCY`, and the agents take services from one queue in rank order. From bright-agent v0.1.127, the run starts one agent per search up to `BRIGHT_IDENTIFY_CONCURRENCY`: 12 services at the default run 10 searches at once (before, 3). The route groups of a large Next.js service, and of a Next.js app at the archive root, are searched at once in the same way: bright-agent sends each route group as its own pass in `services_planned`, with `parent_service` set to its app (`.` for an app at the archive root), and with its own `service_pass_started` and `service_pass_finished` events. The searches share one token ledger, so the token limit and the identification share still stop the lowest-ranked services, and `service_pass_started` and `service_pass_finished` events say how many searches are running (`passes_running`). A search that hits the provider's rate limit halves how many run at once and retries. With **bright-agent v0.1.113 or later**, the life line shows that search until the first target is fuzzed. The repository is the bright point at the centre, and each service is one branch, clockwise from the top in the order it is searched: business code first, then tooling, then UI.
