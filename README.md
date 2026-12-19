@@ -719,6 +719,7 @@ Around the drawing:
 - **RUN** shows the current target's own cycle, **harness → fuzz → triage**, and **BUILD** shows the harness being built: one for a target ahead (`xmlSAX2StartElementNs: building in background`, then `harness ready`), or, while the current target waits on its own, that one (`htmlParseDocument: building harness`). With neither it reads **Nothing building**.
 
   ![RUN at the harness step and BUILD naming the current target's harness build (sample data)](docs/images/life-line-build.png)
+- A gold **"N slow replies (host busy)"** after the exec/s in the readout at the top right means replies were slow because the host was busy, not that the harness hung. It shows only when there are any.
 - **Targets** counts the functions identified and the harnesses built.
 - **This target's budget** is the executions this function has used of its limit.
 - **Last 60 s** is the run's throughput, CPU and memory as the container reports them. Each sample sits at the time the fuzzer took it and holds until the next one, so a slow target draws steps, not drops. When no sample has come for more than three of its usual intervals, the line ends in a faint dashed tail and the numbers dim: they are still the last real reading. From fuzzer v0.66.3, with a bright-agent that relays them (the release after v0.1.128), the samples come from the fuzzer's own once-a-second stats (`fuzz_stats`), so a slow target still gets a reading every second between its scored batches.
@@ -728,6 +729,22 @@ Around the drawing:
 <img src="docs/images/life-line-narrow.png" alt="The life line on a phone-width screen, with the panels stacked under the drawing" width="360">
 
 Before the first input arrives the drawing says **Waiting for the fuzzer**, and between runs **No campaign yet**.
+
+#### What it is trying
+
+The life line also shows what the fuzzer is trying, on every campaign. The fuzzer samples about five of its tries a second and counts all of them by kind of mutation over the last minute. Sampling only reads what the search already knows, so the run is the same with it on or off.
+
+- **Sparks** leave the input each try came from, coloured by kind: **byte edits**, **value flips**, **structure** (repeat, duplicate, move or remove a part), **grafts** (material from another input; the label says which lineage) and **crossover**. While new edges keep arriving they are faint, about two a second, without labels. After 30 seconds without a new edge they show in full: five a second, the newest three labelled with the mutation in the same words as the hover (`repeat items ×7`, `flip price to another value`).
+- A try that reached a **new loop count** (a loop ran more or fewer times than ever before) without a new edge is kept. It flashes amber on its input, with its label, and stays as a faint amber dot for a minute (legend: **new loop count**).
+- **Trying now**, under the drawing, counts the last 60 seconds: tries, how many were kept (new edges and new loop counts), how long since the last new edge, the mix by kind with each kind's keeps, and the fields tried most. **Last 60 s** adds the **new loop counts** row.
+
+![The life line after a minute without a new edge: sparks labelled with what they changed, a new loop count flashing amber, and Trying now under the tree (public stand-in harness, sample run)](docs/images/life-line-trying.png)
+
+While a run is still finding code, the sparks stay faint and the ticker shows which kinds of mutation are producing the forks:
+
+![The life line while edges are still arriving: faint unlabelled sparks and the Trying now ticker (public stand-in harness, sample run)](docs/images/life-line-trying-growing.png)
+
+With **reduce motion** on, the ticker shows and no sparks are drawn.
 
 #### The target search
 
