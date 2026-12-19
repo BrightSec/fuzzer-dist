@@ -589,6 +589,10 @@ A tile's chips (such as `skip?`) and its target count wrap under the severity pi
 
 Click a tile to open the full card. It shows how many targets EVE picked and how many are done, which one it is fuzzing, the findings so far, how long it has run, how many model tokens it has used, and how much disk the run takes. The steps along the top go from **Identifying tech stack** to **Report**. Harnesses are built ahead of the run: while EVE fuzzes and triages one target, it builds the next targets' harnesses. When a target is done and the next harness is not ready yet, the card shows the next target at **harness** until it is, then **fuzz**.
 
+**Carried over from an earlier run.** From fuzzer v0.66.10, a run started with **Reuse saved targets** counts the functions the saved run already finished on its own. The Targets stat reads, for example, **37 / 1,412 targets done · 3,127 identified · 101 carried from run bfb068 · 1,614 left out**. *Carried* functions are not fuzzed again; point at the count to see which run they came from. When they came from more than one run, it reads **101 carried from 2 runs** and the box gives the count for each. The run id is the last 6 characters of that run's id. Click it to open that run, or it shows in grey once that run has been deleted. *Left out* covers the rest of the functions found but not planned: client-only code, duplicates, language bindings or functions over the target cap.
+
+![The Targets stat of a reused run: 101 carried from run bfb068, with the box that explains it (sample data)](docs/images/run-card-carried.png)
+
 **Where the time went.** The run's duration (**running for**, or **ran for** once it ends) has a dotted underline. Point at it, tap it, or reach it with **Tab**, and a box shows where the time went: model inference, docker builds, fuzzing, and other when it is at least 5% of the run, each with a bar, then the wall time. These can run side by side; when they did, the box adds *Activities overlap, so the parts add up to more than the wall time.* While the run goes, bright-agent sends new figures about once a minute. **Escape** closes the box. **Ran** in History shows the same box. Needs bright-agent v0.1.117 or later; a run from an older bright-agent shows the plain duration.
 
 ![Where the time went: model inference, docker builds and fuzzing of a run in progress, with the wall time (sample data)](docs/images/time-breakdown.png)
@@ -825,6 +829,10 @@ The report (**⋯ → Open report**) has filters for **All**, **Open**, **Fixed*
 Click a finding to open it. At the top, **Open in Lab**, **Move to Robustness…** and **Delete**. Then the **Summary**: the attack in six panels.
 
 ![A finding's Summary: entry, input, target, fault, impact and proof](docs/images/finding.png)
+
+A finding carried over from an earlier run is marked **↩ run bfb068** next to its name, in the run card's list and in the report. When you open it, a box at the top names the run that found it and when that run started. This run has no harness image for that finding, so **Open in Lab (run bfb068)** opens the Lab in that run (its starter or an Admin). Once that run is deleted, there is no Lab for the finding.
+
+![A carried finding: found in run bfb068, with Open in Lab (run bfb068) (sample data)](docs/images/finding-carried.png)
 
 | Panel | What it says |
 | --- | --- |
