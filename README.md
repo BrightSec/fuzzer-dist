@@ -1019,20 +1019,6 @@ A browser tab that was open during an update shows a notice. You never need a ha
 
 **Settings → Tools & updates** also lists the agent and EVE builds runs use. Upload a build there to use it instead of the latest release, for example on an air-gapped network.
 
-The agent EVE runs is the fuzzer's own Crystal agent, downloaded from this repository's releases with the fuzzer (`agent-<os>-<arch>`, checked against its `.sha256`). The page still lists it as **bright-agent**, and a build uploaded there replaces it. A bright-agent build you uploaded before this change is no longer used; EVE logs `custom bright-agent build ignored: engine is crystal (set EVE_ENGINE=ts to use it)` once at start. Operators can still run the previous bright-agent with `EVE_ENGINE=ts` on the EVE service for one release.
-
-**Not shown yet with the Crystal agent.** These parts of the run screen need events the Crystal agent does not send yet. Until it does, they stay empty or fall back as noted:
-- **Where the time went** (the box on the run's duration).
-- The current function's step and the **next harness** line.
-- **Budget advice** and the budget decision card (**Raise limit** / **Continue**).
-- The private registry card.
-- A run's failure reason. The run shows the last error line from its log instead.
-- The restart storm card, and the **Stopping** state while faults are triaged.
-- Per-service discovery on multi-service uploads (**Discovery N/M**, per-service rows, **Skip the rest**).
-- The egress settings: the egress mode (`BRIGHT_EGRESS_MODE`) and the saved allowed hosts (`BRIGHT_EGRESS_ALLOW`, **Settings → Network**) are not read yet, so a host outside the agent's built-in list is refused, whatever the mode, and there are no ask-mode prompts.
-- The **Skip fixes** confirmation.
-- These settings are not read yet: `BRIGHT_DISCOVERY`, `BRIGHT_IDENTIFY_CONCURRENCY`, `BRIGHT_REMAINDER_FILES`, `FUZZER_MAX_SERVICES` (the whole upload is searched as one), `BRIGHT_PR_TIME_LIMIT`, `FUZZER_DOCKER_CACHE_CAP` (the agent does not trim the build cache; EVE's own prune when the last run ends still runs) and `BRIGHT_IDENTIFY_SHARE` (the token limit alone applies to the search).
-
 ### Restart EVE
 
 EVE reads `~/.bright-workspace/.env` only when it starts. To load a change you made to that file by hand, or to restart for any other reason, open **Settings → Status** and press **Restart EVE…** at the bottom. Only the admin can do this.
