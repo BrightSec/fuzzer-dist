@@ -704,9 +704,13 @@ The chips filter by reason, and the box filters by function or file name.
 
 ![The Left out functions tab of a run in progress: the functions grouped by reason, each with Add back (sample data)](docs/images/left-out-functions.png)
 
-While the run is fuzzing, **Add back** puts a function into this run, right after the function being fuzzed. A toast offers **Undo** for 6 seconds before the request is sent. The function then shows in **Functions** as **added back**, in the **next** state, and its row on the tab reads **Added back**. When a run cannot take functions any more, for example because it has finished, the tab lists them without **Add back**. A run that recorded no left-out list shows no tabs.
+While the run is fuzzing, **Add back** puts a function into this run, right after the function being fuzzed. A toast offers **Undo** for 6 seconds before the request is sent. The function then shows in **Functions** as **added back**, in the **next** state, and its row on the tab reads **Added back**. A run that recorded no left-out list shows no tabs.
 
 ![The Functions list after an add-back: fetchExchangeRates, added back, runs next after the function being fuzzed (sample data)](docs/images/left-out-added-back-next.png)
+
+Once the run has finished, each function has **Fuzz in a new run** instead. It starts a new run of the same upload that fuzzes that function alone; the functions the first run planned are not fuzzed again. A toast offers **Undo** for 6 seconds before the run starts. The row then reads **In a new run**, and **Open** goes to that run. The row keeps it after a reload, and a second new run for the same function is refused until that run is deleted. A run whose agent cannot take functions while it runs, or did not save the left-out functions for a new run, shows the list without these buttons.
+
+![A finished run's Left out functions tab: Fuzz in a new run on each function, and one already started in a new run (sample data)](docs/images/left-out-fuzz-in-new-run.png)
 
 ### The life line
 
