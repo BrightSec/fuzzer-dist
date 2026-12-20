@@ -691,6 +691,23 @@ From bright-agent v0.1.139, a function whose fuzzer exits with an error before i
 
 ![The restart storm card while the harness is rebuilt: Skip to next target or Keep fuzzing (sample data)](docs/images/restart-storm-card.png)
 
+### Left out functions
+
+EVE fuzzes a function only when outside input (a request, URL, header, message, file or token) reaches risky code in it. The functions it found but did not plan are on the run page's **Left out functions (N)** tab, beside **Run**. The **Functions** header links to the same tab, for example **· 8 left out**. Each function has its language, its file and the reason it was left out:
+
+- **No risky code**: takes outside input, but reaches no command, query, file path, outbound URL, built regex, decode-and-branch, merge or role check.
+- **Fixed host**: calls out over the network, but to a host set in the code, not one the input chooses.
+- **No outside input**: takes nothing from a request, URL, header, message, file or token.
+- **Browser or app only**: runs only in the user's browser or app, so a fault there harms only that user.
+
+The chips filter by reason, and the box filters by function or file name.
+
+![The Left out functions tab of a run in progress: the functions grouped by reason, each with Add back (sample data)](docs/images/left-out-functions.png)
+
+While the run is fuzzing, **Add back** puts a function into this run, right after the function being fuzzed. A toast offers **Undo** for 6 seconds before the request is sent. The function then shows in **Functions** as **added back**, in the **next** state, and its row on the tab reads **Added back**. When a run cannot take functions any more, for example because it has finished, the tab lists them without **Add back**. A run that recorded no left-out list shows no tabs.
+
+![The Functions list after an add-back: fetchExchangeRates, added back, runs next after the function being fuzzed (sample data)](docs/images/left-out-added-back-next.png)
+
 ### The life line
 
 The run EVE is showing, the one you opened or the tile you picked, draws a **life line**: the tree of inputs the search has grown for the function it is fuzzing now. It needs **bright-agent v0.1.105 or later**, which EVE pulls by itself; an older agent shows the run card without it.
