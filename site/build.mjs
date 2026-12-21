@@ -130,6 +130,7 @@ function homeHtml(rest) {
     <div class="dl-head"><span class="dl-os">${o.label}</span><span class="dl-arch">${o.arch}</span><span class="dl-you">Your system</span></div>
     <div class="dl-btns"><a class="btn primary" href="${DL}/${o.asset}">${o.ps ? "Installer" : "Download"}</a>
       <a class="btn ghost" href="${DL}/${o.asset}.sha256">SHA-256</a></div>
+    ${o.k.startsWith("darwin") ? `<div class="dl-note">Downloaded in a browser? Run <code>xattr -d com.apple.quarantine ${o.asset}</code> first (see <a href="install.html#on-macos">Install &gt; On macOS</a>)</div>` : ""}
     <div class="dl-cmd-label">${o.ps ? "Or run in PowerShell (Docker Desktop running)" : "Or install from a terminal"}</div>
     <pre class="cmd"><code>${esc(cmdFor(o))}</code></pre>
     <div class="dl-file">${o.asset}</div>
@@ -184,11 +185,13 @@ function render(id) {
   return m ? `<h1 id="${m[1]}">${title}</h1>${html.slice(m[0].length)}` : `<h1>${title}</h1>${html}`;
 }
 
-function nav(active) {
+function nav(active, sec) {
   let html = "", group = null;
   for (const [id, title, g] of PAGES) {
     if (g !== group) { if (group) html += "</div>"; if (g) html += `<div class="nav-group"><div class="nav-gt">${g}</div>`; group = g; }
-    html += `<a class="${id === active ? "on" : ""}" href="${id}.html">${title}</a>`;
+    html += id === active
+      ? `<a class="on" href="${id}.html" aria-current="page">${title}</a>${sec ? `<div class="side-sec" role="group" aria-label="On this page">${sec}</div>` : ""}`
+      : `<a class="" href="${id}.html">${title}</a>`;
   }
   return html + (group ? "</div>" : "");
 }
@@ -213,13 +216,14 @@ for (const [id, title] of PAGES) {
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · EVE docs</title>
 <script>(function(){var q=new URLSearchParams(location.search).get("theme"),s=null;try{s=localStorage.getItem("eve-theme")}catch(e){}document.documentElement.dataset.theme=q||s||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")})()</script>
 <link rel="icon" href="data:,"><link rel="stylesheet" href="site.css"></head><body class="p-${id}">
-<header class="top"><a class="brand" href="index.html"><span class="logo">E</span>EVE docs</a>
+<header class="top"><button id="menu" class="icon menu" type="button" aria-label="Pages" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a class="brand" href="index.html"><span class="logo">E</span><span class="bt">EVE docs</span></a>
 <a class="ver" href="${tagUrl(latest.tagName)}">${esc(latest.tagName)}</a>
-<div class="search"><input id="q" type="search" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off"><kbd>/</kbd><div id="qr" class="qr" hidden></div></div>
+<div class="search"><input id="q" type="search" placeholder="Search" aria-label="Search the docs" autocomplete="off"><kbd>/</kbd><div id="qr" class="qr" hidden></div></div>
 <button id="theme" class="icon" type="button" aria-label="Switch light or dark"><span class="t-d">Light</span><span class="t-l">Dark</span></button>
 <a class="icon" href="${REPO}" aria-label="GitHub">GitHub</a>
 <a class="btn primary sm" href="index.html#downloads">Download</a></header>
-<div class="wrap"><nav class="side" aria-label="Pages">${nav(id)}</nav>
+<div class="scrim" hidden></div>
+<div class="wrap"><nav class="side" id="side" aria-label="Pages">${nav(id, t)}</nav>
 <main class="doc">${bodies[id]}<footer class="foot">Generated from <a href="${REPO}/blob/main/README.md">README.md</a> for ${esc(latest.tagName)} (${day(latest.publishedAt)}). Screenshots show sample data from public targets.</footer></main>
 ${t ? `<aside class="toc" aria-label="On this page"><div class="toc-t">On this page</div>${t}</aside>` : ""}</div>
 <script defer src="search.js"></script><script defer src="site.js"></script></body></html>`);
