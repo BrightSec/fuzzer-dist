@@ -1,0 +1,62 @@
+name: Docs site
+
+# Builds the docs site from README.md (site/build.mjs) and deploys it to GitHub Pages.
+# Runs on a push to main, when a release is published, and on the repository_dispatch
+# the fuzzer's release.yml sends once the macOS assets are on the release.
+# The version and date shown come from the GitHub release, read at build time.
+# Needs Settings > Pages > Source: GitHub Actions.
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  repository_dispatch:
+    types: [release-assets]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+      - name: Read the releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 1000 \
+            --json tagName,publishedAt,isLatest > releases.json
+          gh release view --repo "$GITHUB_REPOSITORY" --json tagName,publishedAt > latest.json
+          cat latest.json
+      - run: node build.mjs .. ../_site releases.json latest.json
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

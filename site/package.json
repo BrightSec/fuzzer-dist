@@ -1,0 +1,11 @@
+{
+  "name": "fuzzer-dist-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs .. ../_site releases.json"
+  },
+  "dependencies": {
+    "marked": "18.4.2"
+  }
+}
