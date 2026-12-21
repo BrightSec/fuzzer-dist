@@ -107,7 +107,7 @@ const fixLinks = (h) => h
   .replace(/src="docs\/images\//g, 'src="images/')
   .replace(/<blockquote>\s*<p>\[!(NOTE|IMPORTANT|WARNING|TIP|CAUTION)\]\s*/g, (_, k) => `<blockquote class="callout ${k.toLowerCase()}"><p><b class="ck">${k[0] + k.slice(1).toLowerCase()}</b> `);
 const plain = (s) => s.replace(/!\[[^\]]*\]\([^)]*\)/g, " ").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-  .replace(/<[^>]+>/g, " ").replace(/```\w*/g, " ").replace(/[`*|#>_]+/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")
+  .replace(/<[^>]+>/g, " ").replace(/^\s*>/gm, " ").replace(/```\w*/g, " ").replace(/[`*|#]+/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")
   .replace(/\s+/g, " ").trim();
 
 const OS = [
@@ -156,7 +156,7 @@ function render(id) {
   if (id === "releases") {
     const rows = releases.map((r) => `<tr><td><a href="${tagUrl(r.tagName)}">${esc(r.tagName)}</a>${r.tagName === latest.tagName ? ' <span class="pill">latest</span>' : ""}</td><td>${day(r.publishedAt)}</td><td><a href="${tagUrl(r.tagName)}">Assets and checksums</a></td></tr>`).join("");
     search.push({ p: id, i: "", t: "Release notes", x: releases.map((r) => r.tagName).join(" ") });
-    return `<h1>Release notes</h1><p>Built from the GitHub releases list. Every release ships the same file set, each with a <code>.sha256</code> file.</p><table><thead><tr><th>Version</th><th>Published</th><th>Files</th></tr></thead><tbody>${rows}</tbody></table>`;
+    return `<h1>Release notes</h1><p>Built from the GitHub releases list. Each file in a release has a <code>.sha256</code> checksum file.</p><table><thead><tr><th>Version</th><th>Published</th><th>Files</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
   const secs = pageSecs(id);
   const shift = Math.min(...secs.filter((s) => s.heading).map((s) => s.level)) - 2;
@@ -207,7 +207,7 @@ for (const [id, title] of PAGES) {
   writeFileSync(join(out, `${id}.html`), `<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · EVE docs</title>
 <script>(function(){var q=new URLSearchParams(location.search).get("theme"),s=null;try{s=localStorage.getItem("eve-theme")}catch(e){}document.documentElement.dataset.theme=q||s||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")})()</script>
-<link rel="stylesheet" href="site.css"></head><body class="p-${id}">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="site.css"></head><body class="p-${id}">
 <header class="top"><a class="brand" href="index.html"><span class="logo">E</span>EVE docs</a>
 <a class="ver" href="${tagUrl(latest.tagName)}">${esc(latest.tagName)}</a>
 <div class="search"><input id="q" type="search" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off"><kbd>/</kbd><div id="qr" class="qr" hidden></div></div>
