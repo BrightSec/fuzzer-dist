@@ -295,7 +295,9 @@ When a disk chip turns red, see [Disk almost full](#disk-almost-full).
 
 The left-hand bar widens to show each section's name when you point at it or move into it with the keyboard. At its foot, **Byte calculator** and **Reference** (sanitizer and error terms) open a side panel, and **Versions** shows the builds in use. Terms with a **?** in logs and findings link to the same reference.
 
-**Light or dark.** EVE opens in its dark theme. **Settings → Appearance** switches it to **Light**, and **Keep sidebar open** keeps the left-hand bar at full width. Both choices are kept in this browser only. The life line drawing keeps its dark background in either theme.
+**Light or dark.** The sun or moon button left of **?** in the top bar switches the theme: the sun switches to light, the moon to dark. On a first visit EVE follows your system's light or dark setting; after the first click your choice wins. **Settings → Appearance → Keep sidebar open** keeps the left-hand bar at full width. Both choices are kept in this browser only. The life line drawing keeps its dark background in either theme.
+
+![The theme button in the top bar: the sun in the dark theme, the moon in the light theme (sample data)](docs/images/theme-toggle-dark.png) ![](docs/images/theme-toggle-light.png)
 
 ![The Runs page in the light theme, with no runs yet](docs/images/runs-light.png)
 
@@ -579,7 +581,11 @@ A tile's chips (such as `skip?`) and its target count wrap under the severity pi
 
 ![Run tiles above an opened run: the target count and the skip? chip on their own line (sample data)](docs/images/live-tiles-wrap.png)
 
-Click a tile to open the full card. It shows how many targets EVE picked and how many are done, which one it is fuzzing, the findings so far, how long it has run, how many model tokens it has used, and how much disk the run takes. The steps along the top go from **Identifying tech stack** to **Report**. Harnesses are built ahead of the run: while EVE fuzzes and triages one target, it builds the next targets' harnesses. When a target is done and the next harness is not ready yet, the card shows the next target at **harness** until it is, then **fuzz**.
+One click on a tile (or on the run's card, when only one run is in progress) opens the [run page](#the-run-page). A run in History opens the same page with one click on its row.
+
+![Two runs in progress as tiles: one click on either opens its run page (sample data)](docs/images/live-tiles-open.png)
+
+With one run in progress, its card shows how many targets EVE picked and how many are done, which one it is fuzzing, the findings so far, how long it has run, how many model tokens it has used, and how much disk the run takes. The steps along the top go from **Identifying tech stack** to **Report**. Harnesses are built ahead of the run: while EVE fuzzes and triages one target, it builds the next targets' harnesses. When a target is done and the next harness is not ready yet, the card shows the next target at **harness** until it is, then **fuzz**.
 
 **Carried over from an earlier run.** A run started with **Reuse saved targets** counts the functions the saved run already finished on its own. The Targets stat reads, for example, **37 / 1,412 targets done · 3,127 identified · 101 carried from run bfb068 · 1,614 left out**. *Carried* functions are not fuzzed again; point at the count to see which run they came from. When they came from more than one run, it reads **101 carried from 2 runs** and the box gives the count for each. The run id is the last 6 characters of that run's id. Click it to open that run, or it shows in grey once that run has been deleted. *Left out* covers the rest of the functions found but not planned: client-only code, duplicates, language bindings or functions over the target cap.
 
@@ -603,7 +609,7 @@ When the token limit is well under what a large codebase needs, the run says so 
 
 Above the steps, the card draws the run's **life line** as it happens: see [The life line](#the-life-line) below.
 
-Click the card to open the run's full view. Its **Functions** list shows each function's language (C++, Python and so on) and file as soon as EVE has picked the targets, before any harness is built. A PHP script that handles a request itself, with no function to call, is listed as a target named after its file, such as `pages/view.php (request handler)`, and gets a PHP harness that feeds it the request.
+Click the card to open the [run page](#the-run-page). Its **Functions** list shows each function's language (C++, Python and so on) and file as soon as EVE has picked the targets, before any harness is built. A PHP script that handles a request itself, with no function to call, is listed as a target named after its file, such as `pages/view.php (request handler)`, and gets a PHP harness that feeds it the request.
 
 ![The Functions list of a run: a language tag and file per function (sample data)](docs/images/functions-list.png)
 
@@ -682,6 +688,34 @@ A function whose fuzzer exits with an error before its first progress line (for 
 **Restart storm.** When a target's harness restarts on nearly every execution, the card says so and offers **Skip to next target** or **Keep fuzzing**. Below the question it shows whether the harness is being rebuilt (the campaign keeps fuzzing until the rebuilt one takes over), that no rebuild is left, or that the rebuilt harness took over. Nothing happens if you don't answer, and **Keep fuzzing** is kept for that target and campaign, even across an EVE restart. A storm on the rebuilt harness asks again.
 
 ![The restart storm card while the harness is rebuilt: Skip to next target or Keep fuzzing (sample data)](docs/images/restart-storm-card.png)
+
+### The run page
+
+The run page puts the campaign being fuzzed on a **stage**: its [life line](#the-life-line) with the inputs tried and targets on the left of the tree and the last 60 s (exec/s, CPU, memory, new loop counts) on the right, **Trying now** under it, and the campaign's own **Log** under that. While the Crystal engine fuzzes several targets at once, the other campaigns sit in the rail on the right under **Also fuzzing**, each a card with its inputs tried, code edges, rate and a line of edges over inputs tried. Click a card and its campaign takes the stage: the life line, Trying now and the Log all switch to it. **Build** under the cards lists the targets whose harness is being built or is ready and waiting for a lane. The findings are right under the stage, then **Functions** and **Funnel** as tabs; **Left out functions** stays a tab at the top.
+
+![The run page: one campaign on the stage, three more in the rail, one of them asking to be skipped (sample data)](docs/images/run-page.png)
+
+![After a click on GET /api/products/search in the rail: it is on the stage, with its own Trying now and log (sample data)](docs/images/run-page-rail-click.png)
+
+**Skip and Keep fuzzing** sit with the campaign they are about: in its rail card, or under the stage when it is the one on the stage (and always under the stage on a narrow screen). They act on that campaign only, by its target number, never on another one that is running. **Skip to next target** asks first, naming the target (*Skip GET /api/file?*). A skip for a campaign that has already ended skips nothing. A restart storm card sits in the same place.
+
+![A restart storm card under the stage of a run with one campaign (sample data)](docs/images/run-page-storm.png)
+
+**The log.** The Log shows the lines of the campaign on the stage: its harness, fuzzing and triage lines. **Whole run** shows every line, including those of no campaign: identification, the harness builds of other targets and triage. **Live log** in the header opens the run's whole log full screen.
+
+![The Log on Whole run: the build, identification and triage lines of every target (sample data)](docs/images/run-page-log-whole-run.png)
+
+The header has **Live log**, **Report** once there is one, **Restart run** for an ended run, **Stop run** while it runs, and **⋯** with **Download logs**, **Fixes (patch)**, **Skip fixes** and **Change token limit** while they apply. Network questions, registry access and the token cap advice show on the run page as they do on the run's card, and step 2 offers **Skip the rest of discovery** here too.
+
+A finished run opens on the same page: the stage shows its campaign with a finding, or else its last one, and **Report** is in the header.
+
+![A finished run from History: its campaign with a finding on the stage, the report one click away (sample data)](docs/images/run-page-finished.png)
+
+In the light theme the page reads the same; the life line keeps its dark background. On a phone the rail moves under the stage as a row of cards you swipe.
+
+![The run page on a phone: the stage, its Trying now and log, then the other campaigns (sample data)](docs/images/run-page-narrow.png)
+
+![The run page in the light theme (sample data)](docs/images/run-page-light.png)
 
 ### Left out functions
 
