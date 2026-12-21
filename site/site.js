@@ -70,3 +70,33 @@
   var pre = new URLSearchParams(location.search).get("q");
   if (pre) { input.value = pre; run(); }
 })();
+// Mobile nav drawer (<= 760px): menu button, scrim, Esc, focus trap.
+(function () {
+  var btn = document.getElementById("menu"), side = document.getElementById("side"), scrim = document.querySelector(".scrim");
+  if (!btn || !side || !scrim) return;
+  var wide = matchMedia("(min-width:761px)");
+  function isOpen() { return document.body.classList.contains("nav-open"); }
+  function setOpen(open, keepFocus) {
+    document.body.classList.toggle("nav-open", open);
+    btn.setAttribute("aria-expanded", String(open));
+    btn.setAttribute("aria-label", open ? "Close pages" : "Pages");
+    scrim.hidden = !open;
+    if (open) (side.querySelector("a.on") || side.querySelector("a")).focus();
+    else if (!keepFocus) btn.focus();
+  }
+  btn.addEventListener("click", function () { setOpen(!isOpen()); });
+  scrim.addEventListener("click", function () { setOpen(false); });
+  side.addEventListener("click", function (e) { if (e.target.closest("a") && isOpen()) setOpen(false, true); });
+  document.addEventListener("keydown", function (e) {
+    if (!isOpen()) return;
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setOpen(false); return; }
+    if (e.key !== "Tab") return;
+    // Focus trap: the menu button plus every link in the drawer.
+    var f = [btn].concat([].slice.call(side.querySelectorAll("a[href]")));
+    // Focus moves explicitly: the button sits in the top bar, so the browser's next stop would leave the drawer.
+    var i = f.indexOf(document.activeElement), n = f.length;
+    e.preventDefault();
+    f[i < 0 ? 0 : (i + (e.shiftKey ? n - 1 : 1)) % n].focus();
+  }, true);
+  (wide.addEventListener ? wide.addEventListener("change", function () { if (wide.matches && isOpen()) setOpen(false, true); }) : 0);
+})();
