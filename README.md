@@ -129,7 +129,7 @@ Anything else a build calls is refused and logged as `[Egress] blocked <host>:<p
 | Base image of each target | The registry of the image the harness picks for your project (Docker Hub by default, `mcr.microsoft.com` for .NET). `BRIGHT_REGISTRY_MIRRORS` sends every pull to your mirror. With `BRIGHT_AIR_GAPPED=1` an image from a registry without a mirror is refused | Docker on the host |
 | Lab container | Whatever you or the Lab agent fetch from its shell; only your proxy settings apply | Lab container |
 
-**Optional** (off with `BRIGHT_AIR_GAPPED=1`; then upload builds under Settings → Tools & updates)
+**Optional** (off with `BRIGHT_AIR_GAPPED=1`; runs then use the agent and fuzzer EVE downloaded before)
 
 | Host | Purpose | Who connects |
 |---|---|---|
@@ -314,7 +314,7 @@ Open **Settings**. It has eight tabs. One **Save settings** button at the bottom
 | **Lab** | An optional separate model for the Lab and co-triage, and OpenAI account headers. |
 | **Remote access** | Bind address, access token and HTTPS. |
 | **Access tokens** | Tokens for other people and API clients, each with read or operate scope. |
-| **Tools & updates** | Which agent and EVE builds runs use (the page lists the agent as **bright-agent**: it picks targets, builds harnesses and triages what the fuzzer finds), custom builds, and automatic updates. |
+| **Updates** | Automatic EVE updates. |
 
 ![Settings → Bright & AI with a key saved and the model set](docs/images/settings-bright-ai.png)
 
@@ -384,7 +384,7 @@ All optional. Blank means direct internet access.
 - `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY`: a proxy for EVE, git, the agent, harness builds and the license check. `NO_PROXY` is a comma-separated list of hosts reached directly, such as `localhost,.corp.example,jfrog.corp.example`.
 - `BRIGHT_REGISTRY_MIRRORS`: Docker registry mirrors, comma-separated. A bare mirror stands in for Docker Hub; `registry=mirror` maps another registry. For example, `acme.jfrog.io/dockerhub,mcr.microsoft.com=acme.jfrog.io/mcr` pulls `node:24` as `acme.jfrog.io/dockerhub/library/node:24` and `mcr.microsoft.com/...` images through `acme.jfrog.io/mcr`. Log in once with `docker login`.
 - Package mirrors for harness builds: `PIP_INDEX_URL`, `NPM_CONFIG_REGISTRY`, `GOPROXY`, `MAVEN_MIRROR_URL`, `CARGO_MIRROR_URL`, `RUBYGEMS_MIRROR_URL`, `NUGET_MIRROR_URL`, `DEBIAN_MIRROR_URL`, `UBUNTU_MIRROR_URL`, `ALPINE_MIRROR_URL`. Each field shows an example. `PIP_INDEX_URL` is also used by uv; `NPM_CONFIG_REGISTRY` by npm, yarn, pnpm and bun; `MAVEN_MIRROR_URL` by Maven and Gradle; `CARGO_MIRROR_URL` takes a sparse index; `NUGET_MIRROR_URL` a v3 feed. `DEBIAN_MIRROR_URL` replaces `deb.debian.org` and `security.debian.org`, `UBUNTU_MIRROR_URL` replaces `archive`, `security` and `ports.ubuntu.com`, and `ALPINE_MIRROR_URL` replaces the Alpine package CDN, in harness images.
-- `BRIGHT_AIR_GAPPED`: no internet on this network. EVE never tries GitHub, so upload the agent and EVE builds under **Tools & updates**, and harness builds use only the mirrors above.
+- `BRIGHT_AIR_GAPPED`: no internet on this network. EVE never tries GitHub, so runs use the agent and fuzzer it downloaded while it was online, and harness builds use only the mirrors above.
 
 When any of these is set, the System check adds a **Network** line that tries each mirror.
 
@@ -1006,7 +1006,7 @@ Static analysis tools report many results that never happen at runtime. EVE can 
 
 ### Updates
 
-When installed with `--install` or `--install-daemon`, EVE checks for a new release shortly after it starts and then every 10 minutes. It updates itself in place and reconnects to the runs in progress. If a Lab AI is in the middle of a turn, EVE waits for it first. The agent (the agent that picks targets, builds harnesses and triages what the fuzzer finds) and the fuzzer are checked on their own schedule, not by that timer: when a run starts (unless EVE checked in the last 10 minutes), when EVE starts or updates itself, and when you click **Check for updates** (under **?** at the top right). They are verified against their checksums before use. So a new run uses the newest the agent and fuzzer EVE has seen in the last 10 minutes. While no run starts, **Tools & updates** keeps showing the older agent build until the next run, EVE update or **Check for updates**. Runs already in progress keep the build they started with.
+When installed with `--install` or `--install-daemon`, EVE checks for a new release shortly after it starts and then every 10 minutes. It updates itself in place and reconnects to the runs in progress. If a Lab AI is in the middle of a turn, EVE waits for it first. The agent (the agent that picks targets, builds harnesses and triages what the fuzzer finds) and the fuzzer are checked on their own schedule, not by that timer: when a run starts (unless EVE checked in the last 10 minutes), when EVE starts or updates itself, and when you click **Check for updates** (under **?** at the top right). They are verified against their checksums before use. So a new run uses the newest the agent and fuzzer EVE has seen in the last 10 minutes. Runs already in progress keep the build they started with.
 
 A browser tab that was open during an update shows a notice. You never need a hard refresh: a normal reload always loads the new version.
 
@@ -1018,9 +1018,7 @@ A browser tab that was open during an update shows a notice. You never need a ha
 
 ![Reload with typed text in Settings asks first: "Reload now? Text you typed and have not sent or saved is lost."](docs/images/update-reload-confirm.png)
 
-**Versions**, at the foot of the left-hand bar, shows the builds in use. **Check for updates**, under **?** at the top right, checks right away and says if the check failed (the reason is in **Settings → Status → EVE log**). To stop automatic updates, turn off **Install EVE updates automatically** under **Settings → Tools & updates**, or start EVE with `WORKSPACE_NO_SELF_UPDATE=1`.
-
-**Settings → Tools & updates** also lists the agent and EVE builds runs use. Upload a build there to use it instead of the latest release, for example on an air-gapped network.
+**Versions**, at the foot of the left-hand bar, shows the builds in use. **Check for updates**, under **?** at the top right, checks right away and says if the check failed (the reason is in **Settings → Status → EVE log**). To stop automatic updates, turn off **Install EVE updates automatically** under **Settings → Updates**, or start EVE with `WORKSPACE_NO_SELF_UPDATE=1`.
 
 ### Restart EVE
 
@@ -1151,7 +1149,7 @@ Start with **Settings → Status**. Every line of the System check explains what
 | **Inference** is red | The check names the problem: a rejected key (check `INFERENCE_TOKEN`), an unknown model (check `AI_MODEL` against your provider's model list), or a wrong address (check `INFERENCE_URL`). |
 | A run shows **⚠ Content block: some targets may be skipped** | The model provider refused a request as a cybersecurity risk. Use a model or account allowed to do security work. On OpenAI, set `AI_CYBER_ACCESS_PROGRAM` (and `LAB_ACCESS_PROGRAMS` for the Lab) to the access program your account has. |
 | **Docker** is red or yellow | Make sure the Docker daemon is running and your user can run `docker info` without `sudo`. A yellow line about free space means harness images need more room. Do not run `docker system prune`: it removes other programs' Docker data too. Instead, use **Review and clean up…** in the [Disk almost full](#disk-almost-full) notice, which removes only EVE's and the agent's leftovers. You can also lower `FUZZER_DOCKER_CACHE_CAP` under **Settings → Runs**, find other harness images you no longer need with `docker image ls` and remove them with `docker image rm` (with no run or Lab open), or move Docker's data folder. The images kept for the Lab are tagged `:preserved-…`; if you remove one, the Lab loads it back from the copy saved in the run's folder, so that Lab takes longer to open. |
-| **Tools** is red, or no tools download | EVE could not reach GitHub. Set a proxy under **Settings → Network**, or upload the agent and EVE builds under **Settings → Tools & updates**. |
+| **Tools** is red, or no tools download | EVE could not reach GitHub. Set a proxy under **Settings → Network**. |
 | **Network** is red | A mirror did not answer, or air-gapped mode has no Docker Hub mirror. Check the URL, and `NO_PROXY` if the mirror is internal. |
 | `bright-workspace: command not found` | Add `~/.local/bin` to your `PATH`, or install with `--bin-dir` pointing at a folder already on it. On Windows, open a new WSL terminal after installing. |
 | macOS: **Docker** is yellow about memory | Give Docker Desktop at least 8 GB in Settings → Resources, then Apply & restart. |
