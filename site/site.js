@@ -4,7 +4,7 @@
   // An old README#anchor link opened on the wrong page goes to the page that holds that section.
   var pages = window.EVE_PAGES || {}, h = decodeURIComponent(location.hash.slice(1));
   var page = location.pathname.split("/").pop().replace(/\.html$/, "") || "index";
-  if (h && !document.getElementById(h) && pages[h] && pages[h] !== page) {
+  if (h && !document.getElementById(h) && Object.prototype.hasOwnProperty.call(pages, h) && pages[h] !== page) {
     location.replace(pages[h] + ".html" + location.search + "#" + encodeURIComponent(h));
     return;
   }
@@ -21,7 +21,7 @@
     var b = document.createElement("button");
     b.type = "button"; b.className = "copy"; b.textContent = "Copy";
     b.onclick = function () {
-      navigator.clipboard.writeText(pre.querySelector("code").innerText.replace(/\s+#.*$/gm, "")).then(function () {
+      navigator.clipboard.writeText(pre.querySelector("code").innerText).then(function () {
         b.textContent = "Copied"; b.classList.add("done");
         setTimeout(function () { b.textContent = "Copy"; b.classList.remove("done"); }, 1500);
       });
@@ -30,7 +30,8 @@
   });
   // Detected OS: the highlighted card moves first. Arch is a best guess; the other cards stay one click away.
   var q = new URLSearchParams(location.search).get("os");
-  var ua = navigator.userAgent, os = q;
+  var keys = ["linux-x64", "linux-arm64", "darwin-arm64", "darwin-x64", "windows"];
+  var ua = navigator.userAgent, os = keys.indexOf(q) >= 0 ? q : null;
   if (!os) os = /Windows/.test(ua) ? "windows" : /Mac/.test(ua) ? "darwin-arm64" : /Linux/.test(ua) ? (/aarch64|arm64/.test(ua) ? "linux-arm64" : "linux-x64") : null;
   var card = os && document.querySelector('.dl[data-os="' + os + '"]');
   function pick(c) {

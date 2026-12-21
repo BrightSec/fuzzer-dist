@@ -59,7 +59,7 @@ const MAP = {
 
 // GitHub's heading slug: lower case, drop everything but letters, digits, spaces, '-' and '_',
 // spaces to '-', and a '-N' suffix for repeats, so README#anchor links map 1:1.
-const seen = {};
+const seen = Object.create(null);
 const ghSlug = (t) => {
   const base = t.toLowerCase().replace(/<[^>]+>/g, "").replace(/[`*]/g, "")
     .replace(/[^\p{L}\p{N}\-_ ]/gu, "").replace(/ /g, "-");
@@ -76,13 +76,14 @@ for (const l of md.split("\n")) {
   if (m) {
     sections.push(cur);
     const level = m[1].length, text = m[2].trim();
-    const page = text in MAP ? MAP[text] : (level === 2 ? lastPage : parentPage[level - 1] ?? lastPage);
+    const page = Object.hasOwn(MAP, text) ? MAP[text] : (level === 2 ? lastPage : parentPage[level - 1] ?? lastPage);
     parentPage[level] = page; if (page) lastPage = page;
     cur = { heading: text, level, page, body: [], id: ghSlug(text) };
   } else cur.body.push(l);
 }
 sections.push(cur);
 const pageOf = Object.fromEntries(sections.filter((s) => s.id && s.page).map((s) => [s.id, s.page]));
+pageOf.contents = "index"; // README#contents: the left nav replaces that list
 const unmapped = Object.keys(MAP).filter((h) => !sections.some((s) => s.heading === h));
 if (unmapped.length) { console.error(`page map names headings the README lacks: ${unmapped.join(", ")}`); process.exit(1); }
 
@@ -176,7 +177,11 @@ function render(id) {
   const html = fixLinks(marked.parse(mdText));
   if (ids.length) { console.error(`${id}: ${ids.length} heading id(s) left unused`); process.exit(1); }
   if (id === "index") return homeHtml(`<h2 id="whats-in-a-release">What each file is</h2>${html}`);
-  return `<h1>${PAGES.find((p) => p[0] === id)[1]}</h1>${html}`;
+  // A page whose first heading is its title (The Lab, Troubleshooting) shows it once, as the h1 with that id.
+  const title = PAGES.find((p) => p[0] === id)[1];
+  const dup = new RegExp(`^<h2 id="([^"]+)"><a class="anchor" href="[^"]+">${title}</a></h2>\n`);
+  const m = dup.exec(html);
+  return m ? `<h1 id="${m[1]}">${title}</h1>${html.slice(m[0].length)}` : `<h1>${title}</h1>${html}`;
 }
 
 function nav(active) {
@@ -217,6 +222,6 @@ for (const [id, title] of PAGES) {
 <div class="wrap"><nav class="side" aria-label="Pages">${nav(id)}</nav>
 <main class="doc">${bodies[id]}<footer class="foot">Generated from <a href="${REPO}/blob/main/README.md">README.md</a> for ${esc(latest.tagName)} (${day(latest.publishedAt)}). Screenshots show sample data from public targets.</footer></main>
 ${t ? `<aside class="toc" aria-label="On this page"><div class="toc-t">On this page</div>${t}</aside>` : ""}</div>
-<script src="search.js"></script><script src="site.js"></script></body></html>`);
+<script defer src="search.js"></script><script defer src="site.js"></script></body></html>`);
 }
 console.log(`pages=${PAGES.length} sections=${sections.length} index=${search.length} latest=${latest.tagName}`);
