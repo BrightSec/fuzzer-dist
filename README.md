@@ -43,7 +43,7 @@ About five minutes of setup. After that, a run goes on by itself.
 6. **Follow it.** The run appears as a tile under **In progress**. Click it for the full card: which function EVE is fuzzing, the findings so far, time and tokens. The **Functions (N)** list shows every function EVE picked, with its file and a language tag. **Live log** shows the detail.
 7. **Read your first finding.** A finished run moves to **History**. Open the most severe finding. Its **Summary** tells the attack in six panels, from the entry to the proof, and the **Attack path** below shows how the fuzzer got there. See [Read a finding](#read-a-finding).
 8. **Know the labels.** The last step of the attack path names what caught the bug: **CRASH**, **MISMATCH**, **ESCAPE**, **RESOURCE** or **INVARIANT**. A coral **Not reproduced** means a replay did not trigger it again. See [Labels](#labels).
-9. **Watch a repository (optional).** To have EVE scan each new pull request, open **Repos**, press **+ Add repo** and paste the repository's link. EVE checks the link with the repository token from Settings, adds the repo, then asks which branch and pull requests to watch. See [Add a repo](#add-a-repo).
+9. **Watch a repository (optional).** Open **Repos**, press **+ Add repo** and paste the repository's link. EVE checks the link with the repository token from Settings. Pick **Scan every commit to** the default branch or **Scan pull requests**, and press **Add repo**: the first full scan starts right away. See [Add a repo](#add-a-repo).
 
 Next: **Open in Lab** gives you a shell with the input at `/payload` and `/repro.sh`, and a Lab AI that works the finding with you. To check your static-analysis results, start a run with a SARIF file (see [Validate SAST results](#8-validate-sast-results-optional)).
 
@@ -499,11 +499,13 @@ Uploads can be up to 2 GB, and up to 8 GB once unpacked. A `.zip` made by a Wind
 
 ### Repos
 
-A **repo** keeps one codebase's targets, settings and history across runs. Open **Repos** in the left rail. A click anywhere on a repo's row opens its page; links and buttons in the row keep their own action.
+A **repo** keeps one codebase's targets, settings and history across runs. Open **Repos** in the left rail. The list shows each repo's link, what EVE monitors (**Every commit to** a branch, **Pull requests**, or **Paused**) and its last run. A click anywhere on a repo's row opens its page; links and buttons in the row keep their own action.
 
-![The Repos page: four repos and a line offering to link three runs (sample data)](docs/images/repos.png)
+The **⋯** menu on a row (Admin) has **Run now** (one full scan of the default branch), **Settings**, **Pause monitoring** or **Resume monitoring**, and **Remove repo**.
 
-- **+ Add repo** adds a repository by its link, before it has any run. See [Add a repo](#add-a-repo) below.
+![The Repos list with a row's menu open: Run now, Settings, Pause monitoring, Remove repo (public repositories)](docs/images/repos.png)
+
+- **+ Add repo** adds a repository by its link and starts its first scan. See [Add a repo](#add-a-repo) below.
 
 - **Linking runs.** EVE suggests which runs belong to which repo: by URL for repository runs and by their files for uploads, as *Same repository*, *Looks like payments-api (97% match)* or *Fork of payments-api*. **Review** lists them; tick the runs and press **Link**. Nothing is linked until you confirm, and a run's files do not change until you do.
 
@@ -515,58 +517,71 @@ A **repo** keeps one codebase's targets, settings and history across runs. Open 
 
   <img src="docs/images/new-run-link-new-repo.png" alt="New run from a repository link no repo has: New repo is preselected with the name services (sample data)" width="560">
 
-- **Saved discovery** (repo page tab) shows the target list saved from the repo's last full run, per service. Only a full run saves it: no focus, no service cap, no skipped search, not a pull-request run.
+A repo's page has **Run now** at the top and three tabs: **Runs**, **Saved discovery** and **Settings**. A run started for the repo shows under **Runs** as soon as it starts.
 
-  ![A repo's Saved discovery tab (sample data)](docs/images/repo-saved-discovery.png)
+- **Saved discovery** shows the target list saved from the repo's last full run, per service. Only a full run saves it: no focus, no service cap, no skipped search, not a pull-request run.
 
-- **Settings** (repo page tab) holds the repo's own run defaults: token limit, identification share, **Fix findings**, build lanes, which saved registry keys its runs get, extra egress hosts, excluded paths and standing guidance. They apply to that repo's runs only, never to EVE's own settings or `.env`. **Fix findings** is **Settings** (use the default from Settings → Runs), **On** or **Off**. New run starts with the repo's choice, and you can still change it for one run. Pull-request runs from Monitor use it too.
+  ![A repo's Saved discovery tab (public BrokenCrystals repository, mock run)](docs/images/repo-saved-discovery.png)
 
-  ![A repo's Settings tab with Fix findings set to On (public BrokenCrystals repository)](docs/images/repo-settings-fix.png)
+- **Settings** has one section per topic, with a list on the left to jump between them:
+  - **Monitoring.** **On** or **Paused**, the **Branches** to watch, **New commits**: **Scan** (a run starts on its own for each new commit) or **Ask first** (a **Run now?** card), **Pull requests**: **None** or **All open** (each new or updated pull request gets a **Run now?** card), and **Pull request results**: **Keep in EVE** or **Post to the PR** (see below). EVE checks the repository every 10 minutes, read only, with the repository token from Settings; the section says when it last checked and when it checks next. A card nobody answers starts nothing. A pull-request run compares with its base branch and fuzzes only the services it changes. **Paused** keeps all of this and checks nothing until it is on again.
+  - **Access.** Whether the repository token in **Settings › Runs** can read this repository, and which saved registry keys this repo's runs get.
+  - **Runs.** Token limit, identification share, build lanes and **Fix findings** (**Settings**, **On** or **Off**) for this repo's runs. An empty field uses the value from Settings, shown greyed in it. New run starts with the repo's choices, and you can still change them for one run.
+  - **Scope.** Excluded paths (never fuzzed), extra egress hosts for this repo's runs, and guidance every run of the repo starts with.
+  - **Repo.** The repo's name and link. A new link starts monitoring over: the next check only records where its branches and pull requests are.
+  - **Remove repo.** See [Remove a repo](#remove-a-repo).
 
-- **Monitor** (repo page tab) checks the repo's watched branches and open pull requests every 10 minutes, read only, with the repository token from Settings. When one moves, a **Run now?** card asks first; a card nobody answers starts nothing. **Run on every new commit to these branches without asking** is off by default. A pull-request run compares with its base branch and fuzzes only the services it changes.
+  These settings apply to that repo's runs only, never to EVE's own settings or `.env`.
 
-  ![A repo's Monitor tab with Run now? cards for a branch and a pull request (sample data)](docs/images/repo-monitor.png)
+  ![A repo's Settings tab: Monitoring, Access, Runs, Scope, Repo and Remove repo (public BrokenCrystals repository)](docs/images/repo-settings.png)
 
-- **Writing to pull requests** (Monitor tab, and the last step of Add repo) is off by default and opens only with **All open** pull requests watched. When it is on, after each pull-request run EVE writes to the pull request once:
+- **Post to the PR** (Monitoring, with **All open** pull requests) is off by default. When it is on, after each pull-request run EVE writes to the pull request once:
   - With the repo's **Fix findings** on, EVE pushes the run's fix commits to the pull request's own branch. It never force-pushes and pushes nothing else.
   - With **Fix findings** off, EVE comments on the pull request with what it found.
   - A pull request from a fork gets a comment, because EVE can't push to a fork's branch. If the host refuses the push, EVE comments instead and says why the fixes were not pushed.
   - A run that found nothing and has nothing to push posts nothing.
 
-  This needs a repository token that can write to the repository. EVE checks that with one read-only call to the host and shows the answer under the switch. With a token that can only read, it posts nothing and the findings stay in EVE. Writing to pull requests works on GitHub (including GitHub Enterprise) and GitLab. For Azure DevOps and Bitbucket the switch stays off and says **Writing to pull requests is not supported yet for Azure DevOps and Bitbucket.**
-
-  ![A repo's Monitor tab: All open pull requests watched, with writing to pull requests on (public BrokenCrystals repository)](docs/images/repo-monitor-write.png)
+  This needs a repository token that can write to the repository. EVE checks that with one read-only call to the host and says under the choice when the token can't write. With a token that can only read, it posts nothing and the findings stay in EVE. Posting to pull requests works on GitHub (including GitHub Enterprise) and GitLab. For Azure DevOps and Bitbucket the choice stays on **Keep in EVE** and says **Writing to pull requests is not supported yet for Azure DevOps and Bitbucket.**
 
 #### Add a repo
 
-**+ Add repo** on the Repos page takes three steps: **Link**, **Access** and **Watch**.
+**+ Add repo** on the Repos page is one step: paste the link, pick what to monitor, press **Add repo**.
 
-1. **Link.** Paste the repository's link, HTTPS or SSH (`https://github.com/owner/repo` or `git@github.com:owner/repo.git`), and press **Check access**. GitHub, GitLab, Azure DevOps and Bitbucket links work.
+1. Paste the repository's link, HTTPS or SSH (`https://github.com/owner/repo` or `git@github.com:owner/repo.git`). GitHub, GitLab, Azure DevOps and Bitbucket links work. EVE checks it as soon as you paste it (or press Enter, or leave the field): it reads the repository once with `git ls-remote` and the repository token from Settings, read only. An SSH link is read over HTTPS with the token; EVE uses no SSH key. When the check passes, the line under the link says **✓ Can read**, the host and the default branch.
+2. Pick one mode:
+   - **Scan every commit to** the default branch: a full scan starts on its own for each new commit.
+   - **Scan pull requests**: each new or updated pull request gets a **Run now** card.
+3. Press **Add repo**. In both modes the first full scan of the default branch starts right away, and later pull-request runs reuse its saved discovery. You can change all of this later in the repo's **Settings**.
 
-   ![Add repo, step 1: the repository link (public BrokenCrystals repository)](docs/images/add-repo-link.png)
+![Add repo: the link checked, and the two monitoring modes (public NodeGoat repository)](docs/images/add-repo-link.png)
 
-2. **Access.** EVE reads the repository once with `git ls-remote` and the repository token from Settings, read only. An SSH link is read over HTTPS with the token; EVE uses no SSH key. A public repository needs no token. When the check passes, EVE shows the default branch and the number of branches. Name the repo and press **Add repo**.
+Scans clone the repository with the repository token, so without a token in **Settings › Runs** the dialog says so, links there, and **Add repo** stays off.
 
-   ![Add repo, step 2: the token can read the repository (public BrokenCrystals repository)](docs/images/add-repo-access.png)
+![Add repo without a repository token: Add repo is off and the dialog points to Settings › Runs (public NodeGoat repository)](docs/images/add-repo-no-token.png)
 
-   When the check fails, EVE says why in plain words and links to **Settings › Runs**:
-   - **This link names no repository.**
-   - **The token was refused (401).** The token has expired or been revoked.
-   - **The token can't read this repository (403).** The host knows the token, but it has no access to this repository.
-   - **Not found, or the token can't see this repository.** The link is wrong, or the repository is private and the token's account can't open it.
-   - **A token is needed for this repository.** The repository is not public and Settings has no repository token.
+When the check fails, EVE says why in plain words and links to **Settings › Runs**:
+- **This link names no repository.**
+- **The token was refused (401).** The token has expired or been revoked.
+- **The token can't read this repository (403).** The host knows the token, but it has no access to this repository.
+- **Not found, or the token can't see this repository.** The link is wrong, or the repository is private and the token's account can't open it.
+- **A token is needed for this repository.** The repository is not public and Settings has no repository token.
 
-   ![Add repo: the token can't read this repository (403) (example link)](docs/images/add-repo-refused.png)
+![Add repo: the token can't read this repository (403) (example link)](docs/images/add-repo-refused.png)
 
-   A link another repo already has shows **Already in Repos as** that repo, with a link to open it.
+A link another repo already has shows **Already in Repos as** that repo, with a link to open it.
 
-   ![Add repo: the link is already in Repos as DVWA (public DVWA repository)](docs/images/add-repo-already.png)
+![Add repo: the link is already in Repos as DVWA (public DVWA repository)](docs/images/add-repo-already.png)
 
-3. **Watch.** The repo is added. EVE runs a diff scan on each new PR's changes. If Fix is on for this repo, it commits fixes to the PR branch; otherwise it comments on the PR with what it found. Pick the **Default branch** and **Pull requests**: **None** or **All open**. **Run on every new commit to this branch without asking** is off by default, so a moved branch shows a **Run now?** card. With **All open**, you can turn on **Let EVE write to this repo's pull requests** and the repo's **Fix findings** here (see **Writing to pull requests** above). **Start watching** saves it. **Not now** keeps the repo with Monitor off.
+#### Remove a repo
 
-   ![Add repo, step 3: Watch, with All open pull requests and writing to pull requests on (public BrokenCrystals repository)](docs/images/add-repo-watch-write.png)
+**Remove repo** is in a row's **⋯** menu and at the bottom of the repo's **Settings** (Admin). The confirmation lists, with the real numbers:
 
-   ![Add repo, step 3 for a Bitbucket repository: writing to pull requests is not supported yet (example link)](docs/images/add-repo-not-supported.png)
+- **Deleted:** the connection to the repository's link, its monitoring, and the repo's settings and saved discovery (its snapshots).
+- **Kept:** the repo's runs and their findings. They stay in History as runs not in a repo, and EVE can suggest them for a repo again.
+
+The repository on its host is not touched. Removing can't be undone; add the link again to start over. While a run of the repo is starting or running, EVE refuses with **a run of &lt;repo&gt; is running: stop it first**.
+
+![Remove brokencrystals?: what is deleted and what is kept (public BrokenCrystals repository, mock runs)](docs/images/remove-repo.png)
 
 ---
 
