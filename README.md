@@ -33,13 +33,20 @@ Each file ships with a `.sha256` checksum file.
 About five minutes of setup. After that, a run goes on by itself.
 
 1. **Install.** Download the workspace for your system, check it, and run `./workspace-<os>-<arch> --install`, then `bright-workspace`. On Windows, start Docker Desktop and run the one-line installer in PowerShell. See [Download](#2-download) and [Install](#3-install).
-2. **Open EVE** at <http://127.0.0.1:8790> (on Windows, <http://localhost:8790>). Until the Bright license and Inference checks pass, a **Finish setup** checklist shows on the Dashboard, the Runs page links to Settings instead of the upload box, and runs cannot start. **Fix in Settings** takes you to the field to fill in, under **Settings → Bright & AI**.
-3. **Add your keys.** Paste a Bright API key into `BRIGHT_TOKEN`. A personal, organization or project key works, as long as it has the `projects:read` scope. Add your model: `INFERENCE_TOKEN` and `AI_MODEL` (type the model's name, for example `gpt-6-luna`), and `INFERENCE_URL` unless you use OpenAI. Press **Save settings**.
+2. **Open EVE** at <http://127.0.0.1:8790> (on Windows, <http://localhost:8790>). The Dashboard shows **Set up EVE**: your Bright key, your AI model and a check of this computer. Runs cannot start until all three pass.
 
-   ![Settings → Bright & AI the first time EVE opens: nothing set yet](docs/images/settings-first-open.png)
+   ![Set up EVE the first time EVE opens: nothing set yet (sample data)](docs/images/setup-card.png)
 
-4. **Check the system.** Saving runs the **System check** on the **Status** tab. Green means ready. Yellow is a warning that says what to do; runs still start. Red blocks runs until you fix it.
-5. **Start a run.** Open **Runs** and drop a source archive (`.zip`, `.tar`, `.tar.gz` or `.tgz`) on the upload box, or paste a repository link. In **New run**, the defaults are fine: Reasoning effort High, no Guidance. **Fix findings** is on by default. On a repository-link run it opens a pull request with the fixes; turn it off to only report. Press **Start run**.
+3. **Add your keys.** Paste a Bright API key under **Bright API key**. A personal, organization or project key works, as long as it has the `projects:read` scope. Under **AI model**, pick your **Provider** (OpenAI by default), check the **Model** (for Azure OpenAI, your **Deployment name**), and paste its **API key**. Azure OpenAI, AWS Bedrock, Ollama and Other also show an **Endpoint URL**, filled in with the provider's address; replace the `<resource>` or `<region>` part.
+4. **Press Check and save.** EVE saves the keys and checks each part. A problem shows under its field in plain words, with the raw error behind **Details**. **This computer** checks Docker, git and the fuzzer tools: start Docker if it says Docker is not running, then press **Check again**.
+
+   ![Set up EVE after a check: the Bright key was rejected, the model name is wrong and Docker is not running (sample data)](docs/images/setup-card-errors.png)
+
+   When everything passes, the steps turn green and **First run** opens below them.
+
+   ![Set up EVE with every check passed and First run open (sample data)](docs/images/setup-card-ready.png)
+
+5. **Start a run.** Drop a source archive (`.zip`, `.tar`, `.tar.gz` or `.tgz`) on **First run**, or press **Choose archive**. Later runs start from **Runs**, where you can also paste a repository link. **New run** shows the **Name** and **Fix findings**; the rest is under **More options**, and the defaults are fine: Reasoning effort High, no Guidance. **Fix findings** is on by default. On a repository-link run it opens a pull request with the fixes; turn it off to only report. Press **Start run**.
 6. **Follow it.** The run appears as a tile under **In progress**. Click it for the full card: which function EVE is fuzzing, the findings so far, time and tokens. The **Functions (N)** list shows every function EVE picked, with its file and a language tag. **Live log** shows the detail.
 7. **Read your first finding.** A finished run moves to **History**. Open the most severe finding. Its **Summary** tells the attack in six panels, from the entry to the proof, and the **Attack path** below shows how the fuzzer got there. See [Read a finding](#read-a-finding).
 8. **Know the labels.** The last step of the attack path names what caught the bug: **CRASH**, **MISMATCH**, **ESCAPE**, **RESOURCE** or **INVARIANT**. A coral **Not reproduced** means a replay did not trigger it again. See [Labels](#labels).
@@ -270,17 +277,18 @@ On Windows, open **<http://localhost:8790>** in your Windows browser. WSL forwar
 
 By default EVE listens on this machine only, with no login. To use it from another computer, see [Use it from another computer](#use-it-from-another-computer).
 
-The left-hand bar has five sections:
+The left-hand bar has six sections:
 
 | Section | What it is for |
 | --- | --- |
 | **Dashboard** | Totals across all your runs, and the most severe open findings. |
 | **Runs** | Start new runs and watch the ones in progress. |
+| **Repos** | Saved repos: their targets, settings and the branches and pull requests EVE watches. |
 | **History** | Every run on one line each: search, filter and tag them, and open one for its findings. |
 | **Lab** | Hands-on shells and a Lab AI for working a finding. |
 | **Settings** | Accounts, models, run defaults, network, remote access, tools and the system check. |
 
-Until the Bright license and Inference checks pass, a **Finish setup** checklist shows on the Dashboard, the Runs page links to Settings instead of the upload box, and runs cannot start.
+Until the Bright key, the AI model and this computer's checks pass, **Set up EVE** shows on the Dashboard, the Runs page points to it instead of the upload box, and runs cannot start. After setup, the Dashboard says **EVE is set up** until your first run. The keys stay editable under **Settings → Bright & AI**.
 
 The top bar shows how busy this machine is: **CPU**, **RAM** and **Disk** (the disk that holds your runs), plus a **Docker** chip. The RAM chip turns amber at 80% and red at 90%. A disk chip judges free space too: amber at 80% only while under 100 GB is free, and red at 90% only while under 40 GB is free, so a 1 TB disk at 91% with 84 GB free stays amber. The CPU chip turns amber at 90% and never red: a busy machine only makes runs slower. Hover over one, or focus it with the keyboard, for the details.
 
@@ -330,6 +338,8 @@ Open **Settings**. It has eight tabs. One **Save settings** button at the bottom
 | `AI_MODEL` | The model to use. Type its name, for example `gpt-6-luna`. A comma-separated list of models moves to the next model when one fails. Left empty, the scan uses the agent's own default model, and EVE's own model calls use `gpt-6-luna`: the SAST validation lookup always, and co-triage and the Lab AI unless the **Lab** tab sets `LAB_AI_MODEL`. |
 | `AI_API_MODE` | Optional. `responses` or `chat` pins the API. Unset, EVE uses Responses and switches a model to Chat Completions when the endpoint serves it only there. |
 | `AI_CYBER_ACCESS_PROGRAM` | Optional. An OpenAI cyber access program for the scan model, for example `daybreak_blue`. Sent only to `api.openai.com`. |
+
+**Set up EVE** on the Dashboard edits the same settings under plain names: **Bright API key** (`BRIGHT_TOKEN`), **Provider** and **Endpoint URL** (`INFERENCE_URL`), **Model** or **Deployment name** (the first model in `AI_MODEL`), **API key** (`INFERENCE_TOKEN`). Its **Advanced** section holds **Bright host** (`BRIGHT_HOSTNAME`), **Bright project ID** (`BRIGHT_PROJECT_ID`), **Fallback models** (the rest of `AI_MODEL`), **API mode** (`AI_API_MODE`) and **OpenAI access program** (`AI_CYBER_ACCESS_PROGRAM`).
 
 Common `INFERENCE_URL` values:
 
@@ -475,11 +485,16 @@ Below the check, **EVE log** shows what EVE itself is doing: startup, tool and u
 
 3. Review the **New run** dialog and press **Start run**:
 
-   <img src="docs/images/new-run.png" alt="The New run dialog with Reasoning effort High and a Time limit of 90 min" width="560">
+   <img src="docs/images/new-run.png" alt="The New run dialog: Name, Fix findings and More options (sample data)" width="560">
+
+   **More options** holds the rest:
+
+   <img src="docs/images/new-run-more.png" alt="New run with More options open: Save as repo, Reasoning effort High, Time limit, Guidance, Tags and SAST validation (sample data)" width="560">
 
    - **Name**: how the run appears in the list. You can rename a run at any time, even while it runs.
    - **Tags** (optional): labels for finding the run later in **History**, such as `BrokenCrystals` or `nightly`. Type to pick an existing tag or create one; a run can have up to 10. A name like `Demo Bounty - orb-core` offers `Demo Bounty` as a tag.
-   - **Fix findings**: when on, EVE also writes a fix for each finding and checks that the fix holds. When off, it only reports.
+   - **Fix findings**: when on, EVE also writes a fix for each finding and checks that the fix holds. When off, it only reports. The line under it says which.
+   - The rest is under **More options**: Save as repo, Reasoning effort, Time limit, Guidance, Tags and SAST validation.
    - **Reasoning effort**: how hard the scan model thinks (`AI_REASONING_EFFORT`). Model default, Low, Medium, High (the default), XHigh or Max. Higher thinks longer and costs more. **Model default** uses `AI_REASONING_EFFORT` from `.env` when set, otherwise medium on OpenAI reasoning models and the model's own default on Claude. A level the model lacks runs at the nearest one it has. Change the default under **Settings → Runs**.
    - **Guidance** (optional): plain-language hints for this run, such as *"focus on the packet parsers in `src/net/`, skip the CLI, build with `./configure --disable-gui`"*. It is saved as `BRIGHT_STAR.md` for the run. A fuzzing run with several services applies an explicit focus or exclude in it (*"Only fuzz the payments service"*, *"Skip billing"*, *"everything except web"*) before the search: only the named services are searched, as `[Analyze] Focus from BRIGHT_STAR.md: 1 of 3 services (excluded: billing, web)` says. A name that matches no service is named in a warning, and a focus that leaves no service searches them all: `[Analyze] Focus from BRIGHT_STAR.md leaves no service to search; searching all 3`. A service root saved in a `BRIGHT_MEMORY.json` committed in the repository is ignored unless a focus is named: `[Analyze] Ignored service root "services/payments" from BRIGHT_MEMORY.json: fuzzing searches every service unless BRIGHT_STAR.md or a /bright-agent comment names a focus`.
    - **Time limit** (optional): minutes for this run. Empty uses the **Scan time limit** in Settings > Runs, shown in the field; `0` is no limit for this run.
