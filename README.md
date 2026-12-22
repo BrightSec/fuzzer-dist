@@ -825,7 +825,7 @@ A run that finds no application code to fuzz does not pretend to have run: the c
 
 A finished run moves to **History**, one line per run: status, name, tags, Critical / High / Medium / Low findings, targets done, how long it ran and when it started.
 
-![The History page: one line per run, grouped by day, with search and filter chips; three failed runs show why under their names (sample data)](docs/images/history.png)
+![The History page: one line per run, grouped by day, a box on every row; with three runs ticked the header reads 3 selected, Tags, Delete 3 (sample data)](docs/images/history.png)
 
 When a run fails, EVE shows why in the run header, on the run card and in History, in place of "the agent exited with 1". The red line is the reason; the line under it, when there is one, says what to do next. Hover the reason for the full text, the error code, the phase and the exit code. A reason longer than 180 characters is cut on the page; the tooltip keeps all of it.
 
@@ -835,8 +835,9 @@ A stopped run and a run with nothing to fuzz are not failures, so they show no f
 
 - **Find a run**: type in the search box (press `/` to jump there) to match names, and narrow with the chips: status, **With findings** or **C+H only**, **Today**, **7 d** or **30 d**, and **Tag**. Sort by newest, most findings, longest or most disk. The filters stay in the page's address, so a link or a reload keeps them.
 - **By day** or **By tag**: by tag, each tag is a group you can fold, with its run count and summed findings; a run with two tags is in both, and runs with none are under **Untagged**.
-- **Hover a run** (or focus it with the keyboard) for its tokens, disk use, mode, effort and why it stopped. Its **⋯** menu has **Live log**, **Open report**, **Edit tags**, **Rename**, **Download logs** and **Delete**.
-- **Tag runs**: from a run's **⋯ → Edit tags**, or **Select**, tick runs and use **Tags**. When several runs share a name prefix (`Demo Bounty - orb-core`, `Demo Bounty - orb-node`), History offers **Tag 12 runs as Demo Bounty**; nothing is tagged until you click it. Tags are kept in each run's own folder, so deleting a run deletes its tags.
+- **Hover a run** (or focus it with the keyboard) for its tokens, disk use, mode, effort and why it stopped. Its **⋯** menu has **Live log**, **Open report**, **Edit tags**, **Rename**, **Download logs** and **Delete**, and the trash button beside it deletes the run in one click.
+- **Select runs**: every row has a box, and the box in the header selects every run on the page that can be deleted. With one or more ticked, the header reads **3 selected · Tags · Delete 3** and stays on screen while you scroll. A running run can't be selected or deleted: its Delete reads *Stop the run first*. Every delete asks first.
+- **Tag runs**: from a run's **⋯ → Edit tags**, or tick runs and use **Tags** in the header. When several runs share a name prefix (`Demo Bounty - orb-core`, `Demo Bounty - orb-node`), History offers **Tag 12 runs as Demo Bounty**; nothing is tagged until you click it. Tags are kept in each run's own folder, so deleting a run deletes its tags.
 
 ![Runs grouped by tag, with Untagged last (sample data)](docs/images/history-tags.png)
 
@@ -973,9 +974,9 @@ Known limits:
 
 ### The Lab
 
-**Open in Lab** rebuilds the finding's harness in a throwaway Docker container and opens a shell on the **Lab** tab, with the input at `/payload` and `/repro.sh` to replay it. Beside the shell, the **Lab AI** works the finding with you in the same shell. You can set how hard it thinks: Low, Medium, High or Off, as in the New run dialog. It can attach files to the finding, such as a proof of concept or inputs, and it can propose edits to the finding (severity, name, impact, attacker controls, exploitability, assessment). You approve or reject each edit, and **Revert** undoes one later. Labs survive an EVE restart or update.
+**Open in Lab** rebuilds the finding's harness in a throwaway Docker container and opens a shell on the **Lab** tab, with the input at `/payload` and `/repro.sh` to replay it. Beside the shell, the **Lab AI** works the finding with you in the same shell. You can set how hard it thinks: Low, Medium, High or Off, as in the New run dialog. It can attach files to the finding, such as a proof of concept or inputs, and it can propose edits to the finding (severity, name, impact, attacker controls, exploitability, assessment). You approve or reject each edit, and **Revert** undoes one later. Labs survive an EVE restart or update. The **i** next to **Shell** lists the two files; both are removed when you stop the lab. **Connected**, at the right of the Shell header, jumps to the end of the output and puts the cursor in the shell; it reads **Disconnected** when the shell has closed.
 
-![A Lab: the shell with the Lab AI's commands on the left, its summary on the right (sample data)](docs/images/lab.png)
+![A Lab: the shell on the left with its files open under the i and Connected at the right of its header, the Lab AI on the right (sample data)](docs/images/lab.png)
 
 **Move to Robustness…** lists a finding under Robustness with your reason (the Lab AI is told, and you can revert it from the finding), and **Delete** removes it. Both are recorded on the finding.
 
@@ -1093,7 +1094,7 @@ Everything lives in the data folder, `~/.bright-workspace` by default:
 | `bin/` | The workspace, fuzzer and agent binaries in use |
 | `workspace.log` | The workspace's own log |
 
-Delete runs you no longer need from **History** (a run's **⋯ → Delete**, or **Select**, tick runs, then **Delete**). When the last active run ends, EVE also removes the Docker containers, images and volumes that its runs created. A run under EVE removes only its own Docker images, never those of an earlier run: those are EVE's to clean up, since a run that has ended can still be resumed or opened in the Lab, and other runs may build on its project image.
+Delete runs you no longer need from **History** (a run's trash button or **⋯ → Delete**, or tick runs, then **Delete** in the header). When the last active run ends, EVE also removes the Docker containers, images and volumes that its runs created. A run under EVE removes only its own Docker images, never those of an earlier run: those are EVE's to clean up, since a run that has ended can still be resumed or opened in the Lab, and other runs may build on its project image.
 
 ### Disk almost full
 
