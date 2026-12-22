@@ -40,14 +40,14 @@ About five minutes of setup. After that, a run goes on by itself.
 3. **Add your keys.** Paste a Bright API key under **Bright API key**. A personal, organization or project key works, as long as it has the `projects:read` scope. Under **AI model**, pick your **Provider** (OpenAI by default), check the **Model** (for Azure OpenAI, your **Deployment name**), and paste its **API key**. Azure OpenAI, AWS Bedrock, Ollama and Other also show an **Endpoint URL**. For Azure OpenAI, AWS Bedrock and Ollama it is filled in with the provider's address; replace the `<resource>` or `<region>` part. For Other, enter the API's base URL.
 4. **Press Check and save.** EVE saves the keys and checks each part. A problem shows under its field in plain words, with the raw error behind **Details**. **This computer** checks Docker, git and the fuzzer tools: start Docker if it says Docker is not running, then press **Check again**.
 
-   ![Set up EVE after a check: the Bright key was rejected, the model name is wrong and Docker is not running (sample data)](docs/images/setup-card-errors.png)
+   ![Set up EVE after a check: EVE could not reach the Bright host or the model endpoint, and this computer passed (sample data)](docs/images/setup-card-errors.png)
 
    When everything passes, the steps turn green and **First run** below them unlocks. Once your first run starts, EVE opens **Runs**, and the setup card leaves the Dashboard.
 
    ![Set up EVE with every check passed and First run open (sample data)](docs/images/setup-card-ready.png)
 
 5. **Start a run.** Drop a source archive (`.zip`, `.tar`, `.tar.gz` or `.tgz`) on **First run**, or press **Choose archive**. Later runs start from **Runs**, where you can also paste a repository link. **New run** shows the **Name** and **Fix findings**; the rest is under **More options**, and the defaults are fine: Reasoning effort High, no Guidance. **Fix findings** is on by default. On a repository-link run it opens a pull request with the fixes; turn it off to only report. Press **Start run**.
-6. **Follow it.** The run appears as a tile under **In progress**. Click it for the full card: which function EVE is fuzzing, the findings so far, time and tokens. The **Functions (N)** list shows every function EVE picked, with its file and a language tag. **Live log** shows the detail.
+6. **Follow it.** A single run opens big on **Runs**: its stats, steps, live log and the live view of the function being fuzzed. With two or more runs, each is a tile under **In progress**; click one to open it big. The **Functions (N)** list shows every function EVE picked, with its file and a language tag. **Live log** shows the detail.
 7. **Read your first finding.** A finished run moves to **History**. Open the most severe finding. Its **Summary** tells the attack in six panels, from the entry to the proof, and the **Attack path** below shows how the fuzzer got there. See [Read a finding](#read-a-finding).
 8. **Know the labels.** The last step of the attack path names what caught the bug: **CRASH**, **MISMATCH**, **ESCAPE**, **RESOURCE** or **INVARIANT**. A coral **Not reproduced** means a replay did not trigger it again. See [Labels](#labels).
 9. **Watch a repository (optional).** To have EVE scan each new pull request, open **Repos**, press **+ Add repo** and paste the repository's link. EVE checks the link with the repository token from Settings, adds the repo, then asks which branch and pull requests to watch. See [Add a repo](#add-a-repo).
@@ -287,6 +287,8 @@ The left-hand bar has six sections:
 | **History** | Every run on one line each: search, filter and tag them, and open one for its findings. |
 | **Lab** | Hands-on shells and a Lab AI for working a finding. |
 | **Settings** | Accounts, models, run defaults, network, remote access, tools and the system check. |
+
+Every page uses the full width of the window next to the left-hand bar; only forms and long text keep a readable line length.
 
 Until the Bright key, the AI model and this computer's checks pass, **Set up EVE** shows on the Dashboard, the Runs page points to it instead of the upload box, and runs cannot start. After setup, the Dashboard says **EVE is set up** until your first run. The keys stay editable under **Settings → Bright & AI**.
 
@@ -589,15 +591,19 @@ A **repo** keeps one codebase's targets, settings and history across runs. Open 
 
 ### While it runs
 
-Each run in progress is a tile under **In progress**: its name, the function it is on, findings by severity, and progress through its targets.
+With one run in progress, **Runs** opens it big at once. With two or more, each is a tile under **In progress**: its name, what it is doing, findings by severity and its targets done.
 
-![Four runs in progress as tiles under the upload box (sample data)](docs/images/live-tiles.png)
+![Three runs in progress as tiles under the upload box (sample data)](docs/images/live-tiles.png)
+
+Click a tile to open that run big under the tiles. **All runs**, the first tile, closes it again. The big view is the same page as the run page: the header with **Hide log**, **⋯** and **Stop run**, the stats, the steps, the live log, and the live view of the function being fuzzed, with the other functions fuzzed at the same time beside it under **Also fuzzing**. Click one of those to put it on the stage.
+
+![A run opened big from its tile: stats, steps, live log above the stage, and Also fuzzing on the right (sample data)](docs/images/big-view.png)
+
+![A single run in progress opens big at once, with a skip suggestion under Also fuzzing (sample data)](docs/images/big-view-single.png)
 
 A tile's chips (such as `skip?`) and its target count wrap under the severity pills when the tile is narrow, so the count is never cut off.
 
-![Run tiles above an opened run: the target count and the skip? chip on their own line (sample data)](docs/images/live-tiles-wrap.png)
-
-Click a tile to open the full card. It shows how many targets EVE picked and how many are done, which one it is fuzzing, the findings so far, how long it has run, how many model tokens it has used, and how much disk the run takes. The steps along the top go from **Identifying tech stack** to **Report**. Harnesses are built ahead of the run: while EVE fuzzes and triages one target, it builds the next targets' harnesses. When a target is done and the next harness is not ready yet, the card shows the next target at **harness** until it is, then **fuzz**.
+The big view shows how many targets EVE picked and how many are done, which one it is fuzzing, the findings so far, how long it has run, how many model tokens it has used, and how much disk the run takes. The steps along the top go from **Identifying tech stack** to **Report**. Harnesses are built ahead of the run: while EVE fuzzes and triages one target, it builds the next targets' harnesses. When a target is done and the next harness is not ready yet, the card shows the next target at **harness** until it is, then **fuzz**.
 
 **Carried over from an earlier run.** A run started with **Reuse saved targets** counts the functions the saved run already finished on its own. The Targets stat reads, for example, **37 / 1,412 targets done · 3,127 identified · 101 carried from run bfb068 · 1,614 left out**. *Carried* functions are not fuzzed again; point at the count to see which run they came from. When they came from more than one run, it reads **101 carried from 2 runs** and the box gives the count for each. The run id is the last 6 characters of that run's id. Click it to open that run, or it shows in grey once that run has been deleted. *Left out* covers the rest of the functions found but not planned: client-only code, duplicates, language bindings or functions over the target cap.
 
@@ -617,11 +623,13 @@ When the token limit is well under what a large codebase needs, the run says so 
 
 ![A finished run card stopped at the scan time limit, with the link to Settings > Runs (sample data)](docs/images/run-card-time-limit.png)
 
-![An open run card mid-run: target 3 of 7, with the other runs as tiles above it (sample data)](docs/images/run-card.png)
+While a run is live, its **live log** sits above the stage, with **run** and **build** tabs, text size, **Pop out**, **Download .zip** and **Full log**. **Hide log** in the header closes it, and **Live log** brings it back. A finished run shows no live log.
 
-Above the steps, the card draws the run's **life line** as it happens: see [The life line](#the-life-line) below.
+![The live log above the stage: the run tab, with the build tab beside it (sample data)](docs/images/live-log.png)
 
-Click the card to open the run's full view. Its **Functions** list shows each function's language (C++, Python and so on) and file as soon as EVE has picked the targets, before any harness is built. A PHP script that handles a request itself, with no function to call, is listed as a target named after its file, such as `pages/view.php (request handler)`, and gets a PHP harness that feeds it the request.
+Under the live log, the stage draws the run's **life line** as it happens: see [The life line](#the-life-line) below.
+
+Below the stage, the run's **Functions** list shows each function's language (C++, Python and so on) and file as soon as EVE has picked the targets, before any harness is built. A PHP script that handles a request itself, with no function to call, is listed as a target named after its file, such as `pages/view.php (request handler)`, and gets a PHP harness that feeds it the request.
 
 ![The Functions list of a run: a language tag and file per function (sample data)](docs/images/functions-list.png)
 
@@ -632,7 +640,6 @@ Click the card to open the run's full view. Its **Functions** list shows each fu
   ![The Functions list with three POST handlers, each on its own row with its own file and state (sample data)](docs/images/functions-same-name.png)
 - **Live log** shows the run's detailed log as it happens, in two tabs: **run** (fuzzing and triage, one target at a time) and **build** (the harness builds). In the log file itself (**⋯ → Download logs**), each line carries its stream right after the timestamp, `[run]` or `[build]`, and the run keeps one log: there is no separate background log any more. A line written inside one of the searches that run side by side, or inside one of the harness builds, carries a worker tag after the stream: `[run] [pass 3 · orders-service] [Inference] Turn 4/75 ...` names the search (pass 3) and its service, and `[build] [lane 2 · parse_header] [Fuzz] ...` names the build lane and the function it builds. Live log shows the worker tag too. A line outside a search or build has no worker tag.
 
-  ![The live log on a run card: the run tab, with the build tab beside it (sample data)](docs/images/live-log.png)
 
   Lines worth knowing:
   - `[Fuzz] Identified targets (model order): [...]` lists every function EVE picked, with its file, parameters and service.
@@ -724,7 +731,7 @@ Once the run has finished, each function has **Fuzz in a new run** instead. It s
 
 ### The life line
 
-The run EVE is showing, the one you opened or the tile you picked, draws a **life line**: the tree of inputs the search has grown for the function it is fuzzing now.
+The stage of the run you opened draws a **life line**: the tree of inputs the search has grown for the function it is fuzzing now.
 
 The starting inputs are the bright point at the centre, with the coverage they already had. Each tendril grows out from it in its own direction: every new input sits one step further out than the input it came from, so a shallow search stays a small tree near the centre. There is no time axis. Where a dot sits says what it came from, not when it arrived.
 
@@ -736,8 +743,7 @@ Reading it:
 - Branches never cross, and a chain of single children is one smooth limb with its dots on it. The tree is scaled to fill the card.
 - A limb glows brighter and a little thicker the more code everything above it has found, relative to this run's biggest lineage.
 - A **glowing dot** is a fork whose inputs found 3 or more new code edges between them. The biggest forks are labelled with that count (`+48 new edges`) at the outer end of their branch; at most three labels show, and one that would land on another is left off.
-- The **small rings** at the ends are the newest inputs of each branch.
-- A **magenta dot** is a finding, on the input that caused it. It arrives with one short ring.
+- A **bright pink spot** is a finding, on the input that caused it, in 2D, 3D, full screen and the **Also fuzzing** thumbnails.
 - A **crossover** is drawn as a second, thinner limb from the donor's tip to a point on the child's limb, in a blend of both lineages' colours (legend: **crossover**). Only crossovers that found code are drawn, the 24 that found the most, and the hover names both parents. In 2D and in 3D.
 - **Dim** is an input the fuzzer no longer uses, or a lineage that has stopped finding code. A lineage that has just gone quiet stays drawn, dim and short, for about a minute, then fades out; the rest are only counted under the centre (`seed: 3,005 edges, 278 quiet lineages`). When every lineage has gone quiet, they are all drawn dimmed.
 - Motion says what is happening and nothing more: a new input grows out of its parent, the tree glides when it rearranges, the newest inputs are brighter for a few seconds, and the tips of lineages still finding code pulse slowly. A card where nothing changes does no work. With your system's **reduce motion** setting on, nothing moves.
@@ -747,17 +753,21 @@ A fork the hover calls **implied** is one whose parent input is no longer known,
 
 Around the drawing:
 
-- **RUN** shows the current target's own cycle, **harness → fuzz → triage**, and **BUILD** shows the harness being built: one for a target ahead (`xmlSAX2StartElementNs: building in background`, then `harness ready`), or, while the current target waits on its own, that one (`htmlParseDocument: building harness`). With neither it reads **Nothing building**.
-
-  ![RUN at the harness step and BUILD naming the current target's harness build (sample data)](docs/images/life-line-build.png)
+- The title is the function on the stage. Beside it, a chip counts that function's confirmed findings (none when it has none), then the **2D | 3D** switch and **Full screen**.
+- **Inputs tried**, **Code edges** and **Depth** are on the left; **Last new edge** and **Last 60 s** on the right.
 - A gold **"N slow replies (host busy)"** after the exec/s in the readout at the top right means replies were slow because the host was busy, not that the harness hung. It shows only when there are any.
-- **Targets** counts the functions identified and the harnesses built.
 - **Inputs tried** is how many inputs the fuzzer has run through this function, out of its limit (`512,479 of 5,000,000 inputs tried`). It is not AI token use; the box's tooltip says the same.
-- **Last 60 s** is the run's throughput, CPU and memory as the container reports them. Each sample sits at the time the fuzzer took it and holds until the next one, so a slow target draws steps, not drops. When no sample has come for more than three of its usual intervals, the line ends in a faint dashed tail and the numbers dim: they are still the last real reading. A slow target still gets a reading every second.
+- **Last 60 s** draws the exec/s, CPU and memory lines as the container reports them. Each sample sits at the time the fuzzer took it and holds until the next one, so a slow target draws steps, not drops. When no sample has come for more than three of its usual intervals, the line ends in a faint dashed tail and the numbers dim: they are still the last real reading. A slow target still gets a reading every second.
 - **Blocked hosts** lists the hosts the current target tried to reach and the network policy refused, as `host:port` with the number of attempts, most first (probe and fuzz together). It shows the top 5 and "+N more hosts" for the rest. It is for information only: nothing in it can be allowed, and every host stays blocked. It is hidden when the target has tried no blocked host and in the discovery view. A host can take up to 30 s to show after its first refusal.
-- On a phone-width screen the parts stack, the drawing first.
+- On a phone-width screen the parts stack: the drawing first, then the numbers, **Last 60 s** and **Trying now**.
 
-<img src="docs/images/life-line-narrow.png" alt="The life line on a phone-width screen, with the panels stacked under the drawing" width="360">
+<img src="docs/images/life-line-narrow.png" alt="The life line on a phone-width screen: the drawing, then the numbers, Last 60 s and Trying now (sample data)" width="360">
+
+![The stage of a run in progress: the tree, the numbers on both sides, Trying now and the legend under it (sample data)](docs/images/life-line.png)
+
+**Building harnesses.** Before the first function is fuzzed, the stage is titled **Building harnesses** and shows one box per harness: queued, building, built, or failed with a short reason, under **N of M harnesses built**. It hands over to the tree when fuzzing starts.
+
+![The stage while the harnesses are built: 0 of 2 harnesses built, one failed with its reason and two building (sample data)](docs/images/life-line-build.png)
 
 Before the first input arrives the drawing says **Waiting for the fuzzer**, and between runs **No campaign yet**.
 
@@ -765,11 +775,11 @@ Before the first input arrives the drawing says **Waiting for the fuzzer**, and 
 
 The life line also shows what the fuzzer is trying, on every campaign. It shows a sample of the tries and counts them by kind over the last minute. Showing it does not change the run.
 
-- **Sparks** leave the input each try came from, coloured by kind: **byte edits**, **value flips**, **structure** (repeat, duplicate, move or remove a part), **grafts** (material from another input; the label says which lineage) and **crossover**. While new edges keep arriving they are faint, about two a second, without labels. After 30 seconds without a new edge they show in full: five a second, the newest three labelled with the mutation in the same words as the hover (`repeat items ×7`, `flip price to another value`).
+- **Sparks** leave the input each try came from, coloured by kind: **byte edits**, **value flips**, **structure** (repeat, duplicate, move or remove a part), **grafts** (material from another input; the label says which lineage) and **crossover**. While new edges keep arriving they are faint, about two a second, without labels. After 30 seconds without a new edge they show in full: five a second, the newest three labelled on the stage with the mutation, in the same words as the hover (`repeat items ×7`, `flip price to another value`).
 - A try that made a loop run a number of times not seen before flashes amber on its input, with its label, and stays as a faint amber dot for a minute (legend: **new loop count**).
-- **Trying now**, under the drawing, counts the last 60 seconds: tries, how many were kept (new edges and new loop counts), how long since the last new edge, the mix by kind with each kind's keeps, and the fields tried most. **Last 60 s** adds the **new loop counts** row.
+- **Trying now**, under the drawing, is always open. It counts the last 60 seconds: the tries, how long since the last new edge, and **sparks: N of M tries/s** (how many of the tries are drawn), with a bar of the mix by kind under it. Mutation names show only as labels on the stage. **Last 60 s** adds the **new loop counts** row.
 
-![The life line after a minute without a new edge: sparks labelled with what they changed, a new loop count flashing amber, and Trying now under the tree (public stand-in harness, sample run)](docs/images/life-line-trying.png)
+![Trying now under the stage: the last 60 s of tries, sparks drawn per second, and the mix by kind (sample data)](docs/images/life-line-trying.png)
 
 While a run is still finding code, the sparks stay faint and the ticker shows which kinds of mutation are producing the forks:
 
@@ -811,7 +821,10 @@ When the first target starts fuzzing, the drawing fades over to its tree. The **
 
 #### 2D and 3D
 
-The **2D | 3D** switch next to the title shows both drawings in 3D. 2D stays the default, and EVE remembers your choice in this browser.
+The **2D | 3D** switch next to the title shows both drawings in 3D.
+
+![The stage in 3D, with the same numbers and Trying now around it (sample data)](docs/images/life-line-3d.png)
+ 2D stays the default, and EVE remembers your choice in this browser.
 
 - **The tree** grows organically: each input grows from its parent's tip, so lineages spread out in their own directions, and the farther along a limb, the later it was found. A lineage that keeps finding code keeps growing.
 - **The target search** puts the services on a sphere around the repository, the first one searched at the top. Business code, tooling and UI read as bands from top to bottom, with a faint ring where each band starts.
@@ -840,7 +853,7 @@ A run that finds no application code to fuzz does not pretend to have run: the c
 
 A finished run moves to **History**, one line per run: status, name, tags, Critical / High / Medium / Low findings, targets done, how long it ran and when it started.
 
-![The History page: one line per run, grouped by day, a box on every row; with three runs ticked the header reads 3 selected, Tags, Delete 3 (sample data)](docs/images/history.png)
+![The History page with two finished runs ticked: the header reads 2 selected, Tags, Delete 2; running runs cannot be ticked (sample data)](docs/images/history.png)
 
 When a run fails, EVE shows why in the run header, on the run card and in History, in place of "the agent exited with 1". The red line is the reason; the line under it, when there is one, says what to do next. Hover the reason for the full text, the error code, the phase and the exit code. A reason longer than 180 characters is cut on the page; the tooltip keeps all of it.
 
@@ -991,7 +1004,7 @@ Known limits:
 
 **Open in Lab** rebuilds the finding's harness in a throwaway Docker container and opens a shell on the **Lab** tab, with the input at `/payload` and `/repro.sh` to replay it. Beside the shell, the **Lab AI** works the finding with you in the same shell. You can set how hard it thinks: Low, Medium, High or Off, as in the New run dialog. It can attach files to the finding, such as a proof of concept or inputs, and it can propose edits to the finding (severity, name, impact, attacker controls, exploitability, assessment). You approve or reject each edit, and **Revert** undoes one later. Labs survive an EVE restart or update. The **i** next to **Shell** lists the two files; both are removed when you stop the lab. **Connected**, at the right of the Shell header, jumps to the end of the output and puts the cursor in the shell; it reads **Disconnected** when the shell has closed.
 
-![A Lab: the shell on the left with its files open under the i and Connected at the right of its header, the Lab AI on the right (sample data)](docs/images/lab.png)
+![A Lab: the shell with its files open under the i and Connected at the right of its header, the Lab AI on the right (sample data)](docs/images/lab.png)
 
 **Move to Robustness…** lists a finding under Robustness with your reason (the Lab AI is told, and you can revert it from the finding), and **Delete** removes it. Both are recorded on the finding.
 
