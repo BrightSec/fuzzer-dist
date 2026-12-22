@@ -42,7 +42,7 @@ About five minutes of setup. After that, a run goes on by itself.
 
    ![Set up EVE after a check: the Bright key was rejected, the model name is wrong and Docker is not running (sample data)](docs/images/setup-card-errors.png)
 
-   When everything passes, the steps turn green and **First run** opens below them.
+   When everything passes, the steps turn green and **First run** opens below them. Once your first run starts, EVE opens **Runs**, and the setup card leaves the Dashboard.
 
    ![Set up EVE with every check passed and First run open (sample data)](docs/images/setup-card-ready.png)
 
@@ -489,16 +489,16 @@ Below the check, **EVE log** shows what EVE itself is doing: startup, tool and u
 
    **More options** holds the rest:
 
-   <img src="docs/images/new-run-more.png" alt="New run with More options open: Save as repo, Reasoning effort High, Time limit, Guidance, Tags and SAST validation (sample data)" width="560">
+   <img src="docs/images/new-run-more.png" alt="New run with More options open: Save as repo, Reasoning effort High, Time limit, Guidance, Tags and SAST results (sample data)" width="560">
 
    - **Name**: how the run appears in the list. You can rename a run at any time, even while it runs.
    - **Tags** (optional): labels for finding the run later in **History**, such as `BrokenCrystals` or `nightly`. Type to pick an existing tag or create one; a run can have up to 10. A name like `Demo Bounty - orb-core` offers `Demo Bounty` as a tag.
    - **Fix findings**: when on, EVE also writes a fix for each finding and checks that the fix holds. When off, it only reports. The line under it says which.
-   - The rest is under **More options**: Save as repo, Reasoning effort, Time limit, Guidance, Tags and SAST validation.
+   - The rest is under **More options**: Save as repo, Reasoning effort, Time limit, Guidance, Tags and SAST results.
    - **Reasoning effort**: how hard the scan model thinks (`AI_REASONING_EFFORT`). Model default, Low, Medium, High (the default), XHigh or Max. Higher thinks longer and costs more. **Model default** uses `AI_REASONING_EFFORT` from `.env` when set, otherwise medium on OpenAI reasoning models and the model's own default on Claude. A level the model lacks runs at the nearest one it has. Change the default under **Settings → Runs**.
    - **Guidance** (optional): plain-language hints for this run, such as *"focus on the packet parsers in `src/net/`, skip the CLI, build with `./configure --disable-gui`"*. It is saved as `BRIGHT_STAR.md` for the run. A fuzzing run with several services applies an explicit focus or exclude in it (*"Only fuzz the payments service"*, *"Skip billing"*, *"everything except web"*) before the search: only the named services are searched, as `[Analyze] Focus from BRIGHT_STAR.md: 1 of 3 services (excluded: billing, web)` says. A name that matches no service is named in a warning, and a focus that leaves no service searches them all: `[Analyze] Focus from BRIGHT_STAR.md leaves no service to search; searching all 3`. A service root saved in a `BRIGHT_MEMORY.json` committed in the repository is ignored unless a focus is named: `[Analyze] Ignored service root "services/payments" from BRIGHT_MEMORY.json: fuzzing searches every service unless BRIGHT_STAR.md or a /bright-agent comment names a focus`.
-   - **Time limit** (optional): minutes for this run. Empty uses the **Scan time limit** in Settings > Runs, shown in the field; `0` is no limit for this run.
-   - **SAST validation** (optional): attach a SARIF file from your static-analysis tool. See [Validate SAST results](#8-validate-sast-results-optional).
+   - **Time limit, minutes** (optional): minutes for this run. Empty uses the **Scan time limit** in Settings > Runs, shown in the field; `0` is no limit for this run.
+   - **SAST results (SARIF)** (optional): attach a SARIF file from your static-analysis tool. See [Validate SAST results](#8-validate-sast-results-optional).
 
 **Pull-request runs.** A fuzzing run scoped to a pull request (or a CI gate) uses the token limit from **Settings → Runs** (`TOKEN_USAGE_CAP`) like every run, and stops after `BRIGHT_PR_TIME_LIMIT` minutes, 60 unless set. When it is unset, a set **Scan time limit** applies instead. Like the scan time limit, it replaces the CI job's own timeout, so a CI job with a 60 minute timeout should set it a few minutes lower.
 
