@@ -48,7 +48,7 @@ About five minutes of setup. After that, a run goes on by itself.
 
 5. **Start a run.** Drop a source archive (`.zip`, `.tar`, `.tar.gz` or `.tgz`) on **First run**, or press **Choose archive**. Later runs start from **Runs**, where you can also paste a repository link. **New run** shows the **Name** and **Fix findings**; the rest is under **More options**, and the defaults are fine: Reasoning effort High, no Guidance. **Fix findings** is on by default. On a repository-link run it opens a pull request with the fixes; turn it off to only report. Press **Start run**.
 6. **Follow it.** A single run opens big on **Runs**: its stats, steps, live log and the live view of the function being fuzzed. With two or more runs, each is a tile under **In progress**; click one to open it big. The **Functions (N)** list shows every function EVE picked, with its file and a language tag. **Live log** shows the detail.
-7. **Read your first finding.** A finished run moves to **History**. Open the most severe finding. Its **Summary** tells the attack in six panels, from the entry to the proof, and the **Attack path** below shows how the fuzzer got there. See [Read a finding](#read-a-finding).
+7. **Read your first finding.** A finished run moves to **History**. Open the most severe finding. Its **Summary** first plays a short story of what the input did inside your code, then tells the attack in six panels, from the entry to the proof, and the **Attack path** below shows how the fuzzer got there. See [Read a finding](#read-a-finding).
 8. **Know the labels.** The last step of the attack path names what caught the bug: **CRASH**, **MISMATCH**, **ESCAPE**, **RESOURCE** or **INVARIANT**. A coral **Not reproduced** means a replay did not trigger it again. See [Labels](#labels).
 9. **Watch a repository (optional).** To have EVE scan each new pull request, open **Repos**, press **+ Add repo** and paste the repository's link. EVE checks the link with the repository token from Settings, adds the repo, then asks which branch and pull requests to watch. See [Add a repo](#add-a-repo).
 
@@ -613,6 +613,10 @@ A tile's chips (such as `skip?`) and its target count wrap under the severity pi
 
 The big view shows how many targets EVE picked and how many are done, which one it is fuzzing, the findings so far, how long it has run, how many model tokens it has used, and how much disk the run takes. The steps along the top go from **Identifying tech stack** to **Report**. Harnesses are built ahead of the run: while EVE fuzzes and triages one target, it builds the next targets' harnesses. When a target is done and the next harness is not ready yet, the card shows the next target at **harness** until it is, then **fuzz**.
 
+**Preparing the project.** Between finding the functions and building the first harness, EVE builds an image of your project once, so every harness can start from it. Step 2 then reads **Preparing the project** with what EVE is doing and for how long: *reading how the project builds*, *building the project image* or *checking the code imports*, for example **Preparing the project · building the project image · 1m 12s**. The stage draws it too, titled **Preparing the project**, as one block for the project image. When it is done, step 2 reads *project image ready* (or *no build step needed*) and the run moves on to step 3. When the project could not be prepared, step 2 says why in plain words, such as *Couldn't prepare the project: the project didn't build (a package it needs is missing). EVE will build what each function needs as part of its own harness.* The run goes on: each harness then builds what its function needs.
+
+![Step 2 on Preparing the project: building the project image for 10 minutes, drawn on the stage (sample data)](docs/images/prep-step.png)
+
 **Carried over from an earlier run.** A run started with **Reuse saved targets** counts the functions the saved run already finished on its own. The Targets stat reads, for example, **37 / 1,412 targets done · 3,127 identified · 101 carried from run bfb068 · 1,614 left out**. *Carried* functions are not fuzzed again; point at the count to see which run they came from. When they came from more than one run, it reads **101 carried from 2 runs** and the box gives the count for each. The run id is the last 6 characters of that run's id. Click it to open that run, or it shows in grey once that run has been deleted. *Left out* covers the rest of the functions found but not planned: client-only code, duplicates, language bindings or functions over the target cap.
 
 ![The Targets stat of a reused run: 101 carried from run bfb068, with the box that explains it (sample data)](docs/images/run-card-carried.png)
@@ -689,15 +693,13 @@ Below the stage, the run's **Functions** list shows each function's language (C+
 
 **Why a target was not fuzzed.** A run reports each target's outcome: fuzzed, failed, or a setup error when a harness built but never reached the target. A target that could not be harnessed comes with the one-line reason, the same reason the run log gives, instead of only counting towards "could not be harnessed" in the closing line.
 
-In the **Functions** list, a function that could not be harnessed says why under its name: *Turn limit 200/200*, *Time limit 20 min (model time)*, *Wall-clock ceiling 60 min*, *No progress (same build error)*, *Probe crashed (sanitizer)*, *Build failed*, *Setup error*, *Content filter*, *Model error* or *Token cap*, followed by the number of tries. Point at it for the full reason and the turns and minutes used. Any other cause shows the reason itself. When EVE itself hit an error while building the harness, the row says so in plain words: *EVE hit an error while building this harness, so this target was not fuzzed. If it happens again, report it with the build log.* The run log's line reads *could not build a harness: EVE hit an error while building it. If it happens again, report it with the build log.* **Download logs** in the run's **⋯** menu gets you that build log. The list's heading counts the functions fuzzed and failed.
+In the **Functions** list, a function that could not be harnessed says why under its name, in one plain sentence that starts with **Could not build a harness**, for example *Could not build a harness: stopped after 30 attempts*, *ran out of time after 20 min*, *the harness crashed on its first input*, *the same build error kept coming back*, *the harness didn't compile*, *the AI model refused the request*, *the AI model stopped answering* or *the token limit was reached*. The stage and the **Build** list use the same sentence. When EVE itself hit an error while building the harness, it reads *Could not build a harness: EVE hit an error; if it happens again, report it with the build log*. **Download logs** in the run's **⋯** menu gets you that build log, which keeps the full details. The list's heading counts the functions fuzzed and failed.
 
-A function whose harness phase 1 ends without a passing harness (on its model-time budget, on the same failure repeated, or on an answer without a pass) is not given up at once: EVE tries phase 1 once more. If the second phase 1 ends without a pass too, the function is failed, the run moves on, and the label under its name is the one for the second end (for example *No progress*). Pointing at it shows the full reason, such as `harness phase 1 ended without a PASS twice: first on the 20 min model-time budget, then on the same failure repeated after one repair; last failure: build failed, fatal error: zlib.h: No such file or directory`. When any function needed that repair, the run's summary ends with a sentence that counts them, such as `Harness phase 1 was repaired for 2 target(s); 1 still failed after the repair.`
+A function whose harness phase 1 ends without a passing harness (on its model-time budget, on the same failure repeated, or on an answer without a pass) is not given up at once: EVE tries phase 1 once more. If the second phase 1 ends without a pass too, the function is failed, the run moves on, and the sentence under its name is the one for the second end (for example *the same build error kept coming back*). The run log gives the full reason, such as `harness phase 1 ended without a PASS twice: first on the 20 min model-time budget, then on the same failure repeated after one repair; last failure: build failed, fatal error: zlib.h: No such file or directory`. When any function needed that repair, the run's summary ends with a sentence that counts them, such as `Harness phase 1 was repaired for 2 target(s); 1 still failed after the repair.`
 
-A function whose fuzzer exits with an error before its first progress line (for example on an option it refuses) is failed, not counted as fuzzed with 0 executions. Its reason gives the exit code and the fuzzer's last error line, such as `the fuzzer exited 1 before it started: error: unknown --seed-format '' (known: json, protobuf)`. A reuse restart does not fuzz it again. A fuzzer that exits with code 3 still ends the function as *Setup error*.
+A function whose fuzzer exits with an error before its first progress line (for example on an option it refuses) is failed, not counted as fuzzed with 0 executions. The run log gives the exit code and the fuzzer's last error line, such as `the fuzzer exited 1 before it started: error: unknown --seed-format '' (known: json, protobuf)`. A reuse restart does not fuzz it again. A fuzzer that exits with code 3 ends the function with *Could not build a harness: the function couldn't be set up for fuzzing*, and *What to try:* under it when the fuzzer suggests something.
 
-![The Functions list with a failure reason under each failed function (sample data)](docs/images/functions-failure-reasons.png)
-
-![A target EVE could not harness because of an error in EVE itself, with the plain reason under its name (sample data)](docs/images/functions-internal-error.png)
+![The Functions list with one plain reason under each function that could not be harnessed, including an error in EVE itself (sample data)](docs/images/functions-failure-reasons.png)
 
 - **Stop** ends the run. When a stop has to wait for triage of faults already found, the run card shows **Stopping: finishing triage of N fault(s) (up to M min)**, and EVE waits up to twice that time before it ends the run. The wait survives an EVE restart.
 
@@ -775,7 +777,11 @@ Around the drawing:
 
 **Building harnesses.** While the target on the stage has its harness built, the stage shows that one build as it happens, in 2D and in 3D, and the title names the target. Each file the build writes is a block in a stack, as thick as its lines; an edit reshapes its block. The target's code lights up beside the stack where the build reads and searches it, and a command pulses on the frame, or outside it in gold when it runs on your computer instead of in the build container. Each try of the harness sweeps the stack. A try that fails lights the block it points at, with **error** beside it, until the next edit fixes it. Once the harness is built, the stack folds into one point and the stage hands over to the target's tree when fuzzing starts. A page opened in the middle of a build plays what has happened so far quickly, then follows live. With **reduce motion** on, it shows a still picture of where the build stands. **Reset view** and the 3D controls work as on the tree.
 
-The **Build** list on the right shows each target once, with **N of M harnesses built** and its state: building, harness ready, or could not harness. A target whose harness is built again still counts once.
+The **Build** list on the right shows each target once, with **N of M harnesses built** and its state: building, harness ready, or could not harness. A target whose harness is built again still counts once. Point at a target that could not be harnessed to see why.
+
+Click a target in the **Build** list (or reach it with **Tab** and press **Enter**) to put its build on the stage: what has happened so far plays quickly, then the build follows live. The stage's title names that target, and **Back to live view** beside it returns the stage to the run. Click the same target again to follow the run too. A target shows as a plain row, not a button, when there is no build to show for it, such as on a finished run.
+
+![A target picked in the Build list: its harness build on the stage, with Back to live view beside the title (sample data)](docs/images/build-pick.png)
 
 ![The stage while a harness is built: the files written so far as a stack, the target's code beside it, a failed try marked error, and the Build list on the right (sample data)](docs/images/stage-build.png)
 
@@ -874,9 +880,9 @@ A stopped run and a run with nothing to fuzz are not failures, so they show no f
 
 Click a run to open it with its findings:
 
-![A finished run's findings on its run page, each with its severity in its colour and a box to select it (sample data)](docs/images/results.png)
+![A finished run's findings on its run page, each with a plain name, its severity in its colour and a box to select it (sample data)](docs/images/results.png)
 
-Each finding shows its severity in its own colour (**Critical**, **High**, **Medium**, **Low**), a name that says what it is and where (`Path traversal in FileService.getFile`), and the source file. Security findings come first. The **findings** number in the run's stats row has the same counts by severity under it, as **C**, **H**, **M** and **L**.
+Each finding shows its severity in its own colour (**Critical**, **High**, **Medium**, **Low**), a name that says what it is and where (`Path traversal in FileService.getFile`, `Forged token accepted in AuthService.validateToken`, `Input changes the SQL query in TestimonialsService.count`), and the source file. The name is the same everywhere EVE shows the finding: the run's list, the Dashboard's headline findings, History, the report, the Lab and the dialogs. **Findings by type** on the Dashboard uses plain names as well, such as *SSRF*, *Path traversal* and *OS command injection*. Security findings come first. The **findings** number in the run's stats row has the same counts by severity under it, as **C**, **H**, **M** and **L**.
 
 ![The run's stats row: 4 findings, with C 1, H 1, M 1 and L 1 under the number (sample data)](docs/images/run-stats-severity.png)
 
@@ -893,9 +899,42 @@ The report (**⋯ → Open report**) has filters for **All**, **Open**, **Fixed*
 
 ### Read a finding
 
-Click a finding to open it. At the top, **Open in Lab**, **Move to Robustness…** and **Delete**. Then the **Summary**: the attack in six panels.
+Click a finding to open it. At the top, **Open in Lab**, **Move to Robustness…** and **Delete**. Then the **Summary**: a short story of what the input did inside your code, then the attack in six panels.
 
-![A finding's Summary: entry, input, target, fault, impact and proof](docs/images/finding.png)
+![A finding's Summary: the story of an input that changes an SQL query, above the six panels (sample data)](docs/images/finding.png)
+
+**The story.** When the finding opens, the story plays once, for a few seconds, from the entry to the fault, and ends on a still picture. It draws what EVE measured, for the kind of bug it is:
+
+| Finding | What the story shows |
+| --- | --- |
+| Memory fault (buffer overflow, use after free, null pointer) | The memory block, its size, and the bytes the input read or wrote past it, such as *Read 16,384 bytes just past the end of a 34-byte heap block* |
+| SQL injection | The input as it should stay (one string value) and as it was read: the byte that closed the value and the SQL it added |
+| Value outside an allowed range | A number line with the allowed range and where the input's value landed, such as *quantity = -5 is outside the allowed range 1 to 100* |
+| Timeout | How long one input took against the time limit |
+| Memory or CPU blow-up | How much memory or CPU time one input used, against what it used before and the limit |
+| Forged token | The path a forged token should take (denied) next to the one it took (accepted) |
+| Outbound call | The function and the host, file or program it reached outside the app, such as a connection to `169.254.169.254:80` |
+
+Beside the drawing, the path from the entry to the fault lights up step by step. **Pause** stops the story while it plays and **Play** goes on, and **Replay** starts it over. Click one of the six panels to focus its step in the story and dim the rest. With your system's **reduce motion** setting on, the story shows its still picture at once. A finding with nothing to draw, such as a plain crash, shows a simple track over the six panels instead.
+
+<details>
+<summary>More stories (sample data)</summary>
+
+![A heap buffer overflow: the 34-byte block and the read past its end (sample data)](docs/images/story-memory.png)
+
+![A value outside its allowed range on a number line: quantity -5, allowed 1 to 100 (sample data)](docs/images/story-range.png)
+
+![A forged token: expected denied, this input allowed (sample data)](docs/images/story-token.png)
+
+![An outbound call: loadUrl connecting to 169.254.169.254:80, outside the app (sample data)](docs/images/story-outbound.png)
+
+![A timeout: one input took 5,012 ms against a 5,000 ms limit (sample data)](docs/images/story-timeout.png)
+
+![A memory blow-up: a 164-byte input used 2 GiB against 60 MiB before it (sample data)](docs/images/story-blowup.png)
+
+![A crash with nothing to draw: the simple track over the six panels (sample data)](docs/images/story-track.png)
+
+</details>
 
 A finding carried over from an earlier run is marked **↩ run bfb068** next to its name, in the run card's list and in the report. When you open it, a box at the top names the run that found it and when that run started. This run has no harness image for that finding, so **Open in Lab (run bfb068)** opens the Lab in that run (its starter or an Admin). Once that run is deleted, there is no Lab for the finding.
 
@@ -924,7 +963,11 @@ Hover over a panel title to see where its facts come from: **fuzzer** (measured)
 
 On a narrow screen (below 480 px) **Entry**, **Impact** and **Proof** fold to one line; tap the arrow to open them.
 
-<img src="docs/images/finding-narrow.png" alt="The same Summary on a phone-width screen, with three panels folded" width="360">
+<img src="docs/images/finding-narrow.png" alt="The same Summary on a phone-width screen: the story stacked above the panels, with three panels folded (sample data)" width="360">
+
+**A fix that could not be saved.** With **Fix findings** on, when EVE checked a fix but could not commit it to the repository, the finding stays open and shows one **Note** under the Summary that says so in plain words, such as *EVE could not save the fix to the repository, so this finding stays open. Check that EVE can write to the repository.* A later round that tries again replaces the note, so there is never more than one.
+
+![An open finding with the note that EVE could not save its fix to the repository (sample data)](docs/images/finding-fix-note.png)
 
 Below the Summary come any edits and attachments from the Lab, the details (Impact, Outcome, Target, Found after, Resource usage), and the **Attack path**:
 
@@ -1191,7 +1234,7 @@ Start with **Settings → Status**. Every line of the System check explains what
 | The service stops when you log out (Linux) | Lingering is off. Run `sudo loginctl enable-linger $USER`, or install a system service with `sudo "$(command -v bright-workspace)" --install-daemon` (it uses root's data folder; see [Install](#3-install)). |
 | The page still looks like the old version after an update | Press **Reload** on the update notice, or reload the page normally. If it persists, check that nothing between your browser and EVE (a proxy) caches its pages, and compare the version at the top right. |
 | A run ends with no targets | EVE found no functions it could harness. Add **Guidance** that points at the code that parses input, and say how to build it. For an archive of several services, the **Live log** has one `[Fuzz] Service …` line per service with its count: check that each service you expected is listed, and that its folder carries its own build file (`pom.xml`, `build.gradle`, `package.json`, `requirements.txt`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `*.csproj` and the like). |
-| A row in a run's **Functions** list says **setup error** | The harness was built, but it never reached the function, so the function was not fuzzed. The reason is under the function's name. A hint follows when the cause is a read-only or permission-denied path (see [Desktop apps and read-only containers](#desktop-apps-and-read-only-containers)). Fix what it names, or add **Guidance** that says how to start the code, then use **⋯ → Restart run**. **could not harness** means the harness itself could not be built. |
+| A row in a run's **Functions** list says **Could not build a harness: the function couldn't be set up for fuzzing** | The harness was built, but it never reached the function, so the function was not fuzzed. A **What to try** hint follows when the cause is a read-only or permission-denied path (see [Desktop apps and read-only containers](#desktop-apps-and-read-only-containers)). Fix what it names, or add **Guidance** that says how to start the code, then use **⋯ → Restart run**. **could not harness** means the harness itself could not be built. |
 | Something else | Open **Live log** on the run, or **Settings → Status → EVE log**. **⋯ → Download logs** collects every log of a run for Bright support. With the user service: `journalctl --user -u bright-workspace`; with the `sudo` system service: `sudo journalctl -u bright-workspace` (on macOS, `~/.bright-workspace/launchd.log`). |
 
 ---
