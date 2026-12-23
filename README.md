@@ -446,7 +446,11 @@ When a harness build cannot use a private package registry, the run's card shows
 
 - The registry answered **401** or **403**, or Deny mode refused a private address (a 10.x, 172.16-31.x, 192.168.x or `fc00::/7` host): **Add access with a key** opens **Settings → Network → Registry keys** with the host, port and registry type filled in. Enter the key (and the user, for Nexus) and **Save key**.
 - The run had a key for that registry and it still answered 401 or 403 (a wrong or expired key): the card says **The saved key was refused**, the key's row in Settings says **Refused** with the status and time, and **Replace the key** opens the same form.
-- **Deny mode** blocked a public host: **Always allow in this workspace** adds it to the saved hosts. No key is needed for that.
+- **Deny mode** blocked a public host: the card says **EVE blocked this host because the workspace is in Deny mode. Allow it if the build needs it.** **Always allow in this workspace** adds it to the saved hosts. No key is needed for that.
+
+Every card also has **Dismiss**. A card you answer leaves the run page, and it stays gone after a reload or an EVE restart. A card for a host that is saved since (from this card, another run or Settings) is not shown again.
+
+![A finished run's card for a public host Deny mode blocked: Always allow in this workspace or Dismiss (sample data)](docs/images/blocked-host-card.png)
 
 ![A running run whose build hit two private npm registries that answered 401 (sample data)](docs/images/registry-card.png)
 
@@ -522,6 +526,12 @@ A **repo** keeps one codebase's targets, settings and history across runs. Open 
 
 - **+ Add repo** adds a repository by its link, before it has any run. See [Add a repo](#add-a-repo) below.
 
+- **Rename and delete.** Each repo's **⋯** menu on the Repos page has **Rename** and **Delete repo**, and the repo's **Settings** tab has **Delete repo** too. **Rename** edits the name in the row: **Enter** saves, **Escape** keeps the old name. **Delete repo** asks first. A deleted repo is no longer watched and its saved settings and saved discovery are gone, but its past runs and findings stay in History. A repo with a run still in progress can't be deleted: EVE says **Stop the running run first.**
+
+  ![The Repos page: a repo's ⋯ menu with Rename and Delete repo (sample data)](docs/images/repo-row-menu.png)
+
+  ![The confirm before a repo is deleted: its past runs and findings stay in History (sample data)](docs/images/repo-delete-confirm.png)
+
 - **Linking runs.** EVE suggests which runs belong to which repo: by URL for repository runs and by their files for uploads, as *Same repository*, *Looks like payments-api (97% match)* or *Fork of payments-api*. **Review** lists them; tick the runs and press **Link**. Nothing is linked until you confirm, and a run's files do not change until you do.
 
   ![Review repos: proposed links with their match, each with Not this (sample data)](docs/images/repo-review.png)
@@ -595,9 +605,9 @@ With one run in progress, **Runs** opens it big at once. With two or more, each 
 
 Click a tile to open that run big under the tiles. **All runs**, the first tile, closes it again. The big view is the same page as the run page: the header with **Hide log**, **⋯** and **Stop run**, the stats, the steps, the live log, and the live view of the function being fuzzed, with the other functions fuzzed at the same time beside it under **Also fuzzing**. Click one of those to put it on the stage.
 
-![A run opened big from its tile: stats, steps, live log above the stage, and Also fuzzing on the right (sample data)](docs/images/big-view.png)
+![A run opened big from its tile: stats, steps, a skip suggestion above the live log and the stage, and Also fuzzing on the right (sample data)](docs/images/big-view.png)
 
-![A single run in progress opens big at once, with a skip suggestion under Also fuzzing (sample data)](docs/images/big-view-single.png)
+![A single run in progress opens big at once (sample data)](docs/images/big-view-single.png)
 
 A tile's chips (such as `skip?`) and its target count wrap under the severity pills when the tile is narrow, so the count is never cut off.
 
@@ -696,7 +706,7 @@ A function whose fuzzer exits with an error before its first progress line (for 
 
 ![Restart run with Reuse saved targets ticked: This run's list of 1 target, same source, so the target search is skipped (sample data)](docs/images/restart-reuse.png)
 
-**Skip suggestions.** While a target is fuzzed, EVE offers to skip it when no new code edge or finding came for 10 minutes, or when the last 3 progress reports were all under 200 executions/s. The card counts the function's work in inputs tried: when it last found a new edge and how many it has tried now. Choose **Skip to next target** or **Keep fuzzing**. **Keep fuzzing** holds the suggestion back for that target for 10 minutes; EVE keeps this in memory, so after an EVE restart it can ask again sooner. Nothing happens if you don't answer: the agent never skips a target by itself. A run waiting on one shows a `skip?` chip on its tile. The admin can answer on any run, an **Operate** token on the runs it started; a **Read** token sees the card without buttons. A target whose harness makes no executions for 5 minutes is failed, not skipped, and shows *No executions for 5 min*.
+**Skip suggestions.** While a target is fuzzed, EVE offers to skip it when no new code edge or finding came for 10 minutes, or when the last 3 progress reports were all under 200 executions/s. The card counts the function's work in inputs tried: when it last found a new edge and how many it has tried now. The card sits above the stage, with the run's other cards that ask you something. Choose **Skip to next target** or **Keep fuzzing**. An answered card leaves. **Keep fuzzing** holds the suggestion back for that target for 10 minutes, also across an EVE restart. Nothing happens if you don't answer: the agent never skips a target by itself. A run waiting on one shows a `skip?` chip on its tile. The admin can answer on any run, an **Operate** token on the runs it started; a **Read** token sees the card without buttons. A target whose harness makes no executions for 5 minutes is failed, not skipped, and shows *No executions for 5 min*.
 
 **Targets that share a name.** Targets with the same name, such as the `POST` handlers of a Next.js app, are kept apart: skipping one leaves the **Skip target** button, the skip suggestions and the restart storm card of the next one in place, and **Keep fuzzing** holds back only the target you kept. If the target a card or **Skip target** was about has already ended when you click, the card shows *That target already finished; nothing was skipped* and nothing is skipped.
 
@@ -741,13 +751,13 @@ Reading it:
 - A **crossover** is drawn as a second, thinner limb from the donor's tip to a point on the child's limb, in a blend of both lineages' colours (legend: **crossover**). Only crossovers that found code are drawn, the 24 that found the most, and the hover names both parents. In 2D and in 3D.
 - **Dim** is an input the fuzzer no longer uses, or a lineage that has stopped finding code. A lineage that has just gone quiet stays drawn, dim and short, for about a minute, then fades out; the rest are only counted under the centre (`seed: 3,005 edges, 278 quiet lineages`). When every lineage has gone quiet, they are all drawn dimmed.
 - Motion says what is happening and nothing more: a new input grows out of its parent, the tree glides when it rearranges, the newest inputs are brighter for a few seconds, and the tips of lineages still finding code pulse slowly. A card where nothing changes does no work. With your system's **reduce motion** setting on, nothing moves.
-- Point at anything, or give the drawing keyboard focus and use the arrow keys, **Home**, **End** and **Escape**, and the top right of the card says what that input was: the edges it found, the run's coverage when it arrived, its lineage and generation, and the mutations behind it, such as `insert 2 bytes into t0` or `arith w45 +30`. Mutation labels name what was changed and how much, never any of the input's own bytes. The hover names the finding's outcome and each input's parent. A target fuzzed again in the same run (after a harness rebuild) starts a fresh tree, so the second campaign never shows the first one's inputs or findings, and a finding's hover reads its class, or plain *Finding*, never *undefined*. Two targets that share a name (two `POST` handlers) each get their own tree.
+- Point at anything, or give the drawing keyboard focus and use the arrow keys, **Home**, **End** and **Escape**, and a small box beside the input says what it was (nothing on the page moves; **Escape** hides it): the edges it found, the run's coverage when it arrived, its lineage and generation, and the mutations behind it, such as `insert 2 bytes into t0` or `arith w45 +30`. Mutation labels name what was changed and how much, never any of the input's own bytes. The hover names the finding's outcome and each input's parent. A target fuzzed again in the same run (after a harness rebuild) starts a fresh tree, so the second campaign never shows the first one's inputs or findings, and a finding's hover reads its class, or plain *Finding*, never *undefined*. Two targets that share a name (two `POST` handlers) each get their own tree.
 
 A fork the hover calls **implied** is one whose parent input is no longer known, so the drawing shows that the branch divided there without naming which input did it.
 
 Around the drawing:
 
-- The title is the function on the stage. Beside it, a chip counts that function's confirmed findings (none when it has none), then the **2D | 3D** switch and **Full screen**.
+- The title is the function on the stage. On the right are the **2D | 3D** switch and **Full screen**, and in 3D **Reset view** before them. The run's findings are counted in the stats row above, not on the stage.
 - **Inputs tried**, **Code edges** and **Depth** are on the left; **Last new edge** and **Last 60 s** on the right.
 - A gold **"N slow replies (host busy)"** after the exec/s in the readout at the top right means replies were slow because the host was busy, not that the harness hung. It shows only when there are any.
 - **Inputs tried** is how many inputs the fuzzer has run through this function, out of its limit (`512,479 of 5,000,000 inputs tried`). It is not AI token use; the box's tooltip says the same.
@@ -759,9 +769,11 @@ Around the drawing:
 
 ![The stage of a run in progress: the tree, the numbers on both sides, Trying now and the legend under it (sample data)](docs/images/stage.png)
 
-**Building harnesses.** Before the first function is fuzzed, the stage is titled **Building harnesses** and shows one box per harness: queued, building, built, or failed with a short reason, under **N of M harnesses built**. It hands over to the tree when fuzzing starts.
+![Pointing at an input: a box beside it with the edges it found, when it arrived, its lineage and the changes behind it (sample data)](docs/images/stage-hover.png)
 
-![The stage while the harnesses are built: 0 of 2 harnesses built, one failed with its reason and two building (sample data)](docs/images/stage-build.png)
+**Building harnesses.** While harnesses are built, the stage keeps its title (the function the run works on) and its drawing, and the tree grows there once fuzzing starts. The **Build** list on the right shows each target once, with **N of M harnesses built** and its state: building, harness ready, or could not harness. A target whose harness is built again still counts once.
+
+![The stage while the harnesses are built, with the Build list on the right: 0 of 2 harnesses built, both building (sample data)](docs/images/stage-build.png)
 
 Before the first input arrives the drawing says **Waiting for the fuzzer**, and between runs **No campaign yet**.
 
@@ -809,13 +821,13 @@ When the first target starts fuzzing, the drawing fades over to its tree. The **
 
 The **2D | 3D** switch next to the title shows both drawings in 3D.
 
-![The stage in 3D, with the same numbers and Trying now around it (sample data)](docs/images/stage-3d.png)
+![The stage in 3D, with Reset view next to 2D | 3D and the same numbers and Trying now around it (sample data)](docs/images/stage-3d.png)
  2D stays the default, and EVE remembers your choice in this browser.
 
 - **The tree** grows organically: each input grows from its parent's tip, so lineages spread out in their own directions, and the farther along a limb, the later it was found. A lineage that keeps finding code keeps growing.
 - **The target search** puts the services on a sphere around the repository, the first one searched at the top. Business code, tooling and UI read as bands from top to bottom, with a faint ring where each band starts.
 - Lines glow as in 2D, a fork that found code, the seed set and a finding have the same halos as in 2D, and a finding that lands rings once. A quiet or pruned lineage stays dim grey.
-- **Moving around:** drag to turn it, and double-click or press **Reset view** to go back. To zoom, click into the drawing first and then scroll (until then the wheel scrolls the page), or pinch; **Escape** or a click elsewhere lets go. The wheel and pinch zoom toward the point under the pointer, so the spot you aim at stays put. With the drawing focused, the arrow keys turn it, **+** and **−** zoom, **0** resets, and **Page Up** and **Page Down** step through the points.
+- **Moving around:** drag to turn it, and double-click or press **Reset view** (next to **2D | 3D**) to go back. To zoom, click into the drawing first and then scroll (until then the wheel scrolls the page), or pinch; **Escape** or a click elsewhere lets go. The wheel and pinch zoom toward the point under the pointer, so the spot you aim at stays put. With the drawing focused, the arrow keys turn it, **+** and **−** zoom, **0** resets, and **Page Up** and **Page Down** step through the points.
 - Pointing at a point shows the same details as in 2D. A slow turn runs until you touch it. With reduced motion set in your system, nothing turns or animates.
 - 3D needs WebGL. Without it, the switch stays on 2D.
 
@@ -853,9 +865,11 @@ A stopped run and a run with nothing to fuzz are not failures, so they show no f
 
 Click a run to open it with its findings:
 
-![A finished run's findings on its run page, each with a box to select it (sample data)](docs/images/results.png)
+![A finished run's findings on its run page, each with its severity in its colour and a box to select it (sample data)](docs/images/results.png)
 
-Each finding shows its severity, a name that says what it is and where (`Path traversal in FileService.getFile`), and the source file. Security findings come first.
+Each finding shows its severity in its own colour (**Critical**, **High**, **Medium**, **Low**), a name that says what it is and where (`Path traversal in FileService.getFile`), and the source file. Security findings come first. The **findings** number in the run's stats row has the same counts by severity under it, as **C**, **H**, **M** and **L**.
+
+![The run's stats row: 4 findings, with C 1, H 1, M 1 and L 1 under the number (sample data)](docs/images/run-stats-severity.png)
 
 A crash that came with a sanitizer report (AddressSanitizer, UndefinedBehaviorSanitizer, MemorySanitizer) is named by what the report says the bug is: its class, whether it was a read or a write, and the function in the target's code where it happened, plus the fuzzed function when that differs, for example `Heap-buffer-overflow READ in ImplApplyFilter (via PNGReader::Read)`. A crash with no sanitizer report keeps the `Crash in ...` name.
 
