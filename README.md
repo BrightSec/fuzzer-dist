@@ -528,9 +528,9 @@ A **repo** keeps one codebase's targets, settings and history across runs. Open 
 
 - **Rename and delete.** Each repo's **⋯** menu on the Repos page has **Rename** and **Delete repo**, and the repo's **Settings** tab has **Delete repo** too. **Rename** edits the name in the row: **Enter** saves, **Escape** keeps the old name. **Delete repo** asks first. A deleted repo is no longer watched and its saved settings and saved discovery are gone, but its past runs and findings stay in History. A repo with a run still in progress can't be deleted: EVE says **Stop the running run first.**
 
-  ![The Repos page: a repo's ⋯ menu with Rename and Delete repo (sample data)](docs/images/repo-row-menu.png)
+  ![The Repos page: a repo's ⋯ menu with Rename and Delete repo (public BrokenCrystals and DVWA repositories)](docs/images/repo-row-menu.png)
 
-  ![The confirm before a repo is deleted: its past runs and findings stay in History (sample data)](docs/images/repo-delete-confirm.png)
+  ![The confirm before a repo is deleted: its past runs and findings stay in History (public BrokenCrystals repository)](docs/images/repo-delete-confirm.png)
 
 - **Linking runs.** EVE suggests which runs belong to which repo: by URL for repository runs and by their files for uploads, as *Same repository*, *Looks like payments-api (97% match)* or *Fork of payments-api*. **Review** lists them; tick the runs and press **Link**. Nothing is linked until you confirm, and a run's files do not change until you do.
 
@@ -960,7 +960,7 @@ A finding that no replay reproduced shows **confirmed not reproduced** and a cor
 
 ### Deserialization and expression-injection findings
 
-EVE reports unsafe deserialization and expression injection when input can choose which class or module the code loads: a deserializer that accepts any type, or an expression language that can look up any class. The finding is named after the kind of issue and the function EVE fuzzed, such as `unsafe-deserialization in Yaml.load`, carries the **CRASH** label, and names the library call reached in **Harness output**.
+EVE reports unsafe deserialization and expression injection: code where the input can choose which class or module gets loaded, such as a deserializer that accepts any type or an expression language that can look up any class. The finding is named after the kind of issue and the function EVE fuzzed, such as `unsafe-deserialization in Yaml.load`, carries the **CRASH** label, and **Harness output** names the library call your code made, such as `org.yaml.snakeyaml.Yaml.load`.
 
 It covers:
 
@@ -977,19 +977,17 @@ Severity works differently for these findings:
 | --- | --- |
 | **Critical** | Only when triage rated the finding High or above and EVE confirmed it again in a fresh container. |
 | **High** | The most these findings get otherwise. |
-| **Medium** at most, marked for human review | The finding's name starts with **honeypot-unverified**: EVE could not confirm it. Check it yourself before you act on it. |
+| **Medium** at most, marked for human review | EVE could not confirm the finding. Check it yourself before you act on it. |
 
 The **Triage guard** line in the finding's details says which of these applied.
 
-The finding proves that the input picks which type gets created, which is what deserialization and expression-injection attacks need. Its impact shows as `logic-bypass`, not code execution, unless the evidence shows execution.
+The finding shows that the input picks which type gets created, which is what deserialization and expression-injection attacks need. Its impact shows as `logic-bypass`, not code execution, unless the evidence shows execution. A replay in the Lab or your own shell may print less in **Harness output**, and that is normal.
 
-In the finding, **Harness output** shows a line like `BRIGHT-HONEYPOT: java/deserialize reached via org.yaml.snakeyaml.Yaml.load`, which names the library call your code made. A replay in the Lab or your own shell may print less, and that is normal.
-
-When you replay a Java finding yourself, run the **Reproduce** command as it is, including its start (`[ -r /opt/bright-honeypot/env ] && . /opt/bright-honeypot/env;`): without it, the finding does not reproduce. The Lab replays it the same way. The JVM first prints `Picked up JAVA_TOOL_OPTIONS: ...`; that is expected.
+When you replay a Java finding yourself, run the **Reproduce** command exactly as shown, including the line at its start: without it, the finding does not reproduce. The Lab replays it the same way. The JVM may print an extra line before the output; that is expected.
 
 Known limits:
 
-- An image with a JDK older than 10, or with only a JRE (no `javac`), cannot show these findings for Java. The rest of the run is not affected.
+- For Java, the harness image needs a full JDK 10 or later (a JRE alone is not enough) to show these findings. The rest of the run is not affected.
 - On Python older than 3.8, `pickle` is not covered.
 - Classes resolved through any class loader other than the application class path are not covered: Spring Boot's executable-jar loader, a servlet container's loader (Tomcat, Jetty and similar), or a plugin or custom class loader the code hands to the deserializer.
 - .NET, PHP, and Java libraries such as Kryo, Hessian, `XMLDecoder`, OGNL, Jakarta EL, MVEL, JEXL and FreeMarker are not covered yet.
