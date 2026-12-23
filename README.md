@@ -305,7 +305,7 @@ When a disk chip turns red, see [Disk almost full](#disk-almost-full).
 
 The left-hand bar widens to show each section's name when you point at it or move into it with the keyboard. At its foot, **Byte calculator** and **Reference** (sanitizer and error terms) open a side panel, and **Versions** shows the builds in use. Terms with a **?** in logs and findings link to the same reference.
 
-**Light or dark.** EVE opens in its dark theme. **Settings → Appearance** switches it to **Light**, and **Keep sidebar open** keeps the left-hand bar at full width. Both choices are kept in this browser only. The life line drawing keeps its dark background in either theme.
+**Light or dark.** EVE opens in its dark theme. **Settings → Appearance** switches it to **Light**, and **Keep sidebar open** keeps the left-hand bar at full width. Both choices are kept in this browser only. The 3D view keeps its dark background in either theme.
 
 ![The Runs page in the light theme, with no runs yet](docs/images/runs-light.png)
 
@@ -483,7 +483,7 @@ Below the check, **EVE log** shows what EVE itself is doing: startup, tool and u
 1. Package your source code as a `.zip`, `.tar`, `.tar.gz` or `.tgz` file. Include everything needed to build it.
 2. Open **Runs** and drop the archive on the upload box, or press **Choose archive**. You can drop several archives at once; each becomes its own run, and runs go side by side.
 
-   ![The upload box and the repository link box on the Runs page](docs/images/upload.png)
+   ![The upload box on the Runs page; with a repository token set, a repository link box shows beside it (sample data)](docs/images/upload.png)
 
 3. Review the **New run** dialog and press **Start run**:
 
@@ -527,8 +527,6 @@ A **repo** keeps one codebase's targets, settings and history across runs. Open 
   ![Review repos: proposed links with their match, each with Not this (sample data)](docs/images/repo-review.png)
 
 - **New run** asks which repo the run belongs to (or a new repo, or none). A run from a repository link joins the repo that already holds that link, and a link no repo has preselects **New repo** with the repository's name, so starting the run creates the repo (pick **No repo** for a one-off run). For a known repo it offers **Reuse saved targets**: services whose files changed since the saved snapshot are searched again, and the rest keep their targets. A function the saved run already finished (fuzzed, or failed for a reason of its own such as a harness that never built) is not fuzzed again: its findings and dropped rows are carried into the new run's report, each marked *From run &lt;id&gt;* with the run that fuzzed it, and its small result files (the harness, manifest and kept crash inputs, not images) are copied into the new run so they stay after the saved run is deleted. Only the functions that run never finished are fuzzed, together with those its stop, scan time limit or token limit cut short and those that failed for a reason outside the function (a model or network error). The repo's settings show as chips.
-
-  <img src="docs/images/new-run-repo.png" alt="The New run dialog with the Repo and Targets lines and the repo's settings chips (sample data)" width="560">
 
   <img src="docs/images/new-run-link-new-repo.png" alt="New run from a repository link no repo has: New repo is preselected with the name services (sample data)" width="560">
 
@@ -627,11 +625,11 @@ While a run is live, its **live log** sits above the stage, with **run** and **b
 
 ![The live log above the stage: the run tab, with the build tab beside it (sample data)](docs/images/live-log.png)
 
-Under the live log, the stage draws the run's **life line** as it happens: see [The life line](#the-life-line) below.
+Under the live log, the stage draws the function being fuzzed as it happens: see [The run view](#the-run-view) below.
 
 Below the stage, the run's **Functions** list shows each function's language (C++, Python and so on) and file as soon as EVE has picked the targets, before any harness is built. A PHP script that handles a request itself, with no function to call, is listed as a target named after its file, such as `pages/view.php (request handler)`, and gets a PHP harness that feeds it the request.
 
-![The Functions list of a run: a language tag and file per function (sample data)](docs/images/functions-list.png)
+![The Functions list of a run: a language tag and file per function, with inputs tried, edges and findings (sample data)](docs/images/functions-list.png)
 
 - **Functions (N)** lists every function EVE picked, in the order it fuzzes them: up to 10,000. Functions left out as client-only code are not listed. A small tag before each name gives its language (C++, C, Python, Java, Kotlin, Go, JS/TS, Rust, PHP, Ruby, C# or Crystal), as the agent reports it or, failing that, from the file's extension. A `.h` file or an unknown extension gets no tag. Each row's source file fills in as soon as the functions are identified, before any harness is built. For an archive of several services, the path starts with the service's folder, shown brighter.
 
@@ -723,19 +721,15 @@ The chips filter by reason, and the box filters by function or file name.
 
 While the run is fuzzing, **Add back** puts a function into this run, right after the function being fuzzed. A toast offers **Undo** for 6 seconds before the request is sent. The function then shows in **Functions** as **added back**, in the **next** state, and its row on the tab reads **Added back**. A run that recorded no left-out list shows no tabs.
 
-![The Functions list after an add-back: fetchExchangeRates, added back, runs next after the function being fuzzed (sample data)](docs/images/left-out-added-back-next.png)
-
 Once the run has finished, each function has **Fuzz in a new run** instead. It starts a new run of the same upload that fuzzes that function alone; the functions the first run planned are not fuzzed again. A toast offers **Undo** for 6 seconds before the run starts. The row then reads **In a new run**, and **Open** goes to that run. The row keeps it after a reload, and a second new run for the same function is refused until that run is deleted. A run whose agent cannot take functions while it runs, or did not save the left-out functions for a new run, shows the list without these buttons.
 
-![A finished run's Left out functions tab: Fuzz in a new run on each function, and one already started in a new run (sample data)](docs/images/left-out-fuzz-in-new-run.png)
+![A finished run's Left out functions tab: Fuzz in a new run on each function (sample data)](docs/images/left-out-fuzz-in-new-run.png)
 
-### The life line
+### The run view
 
-The stage of the run you opened draws a **life line**: the tree of inputs the search has grown for the function it is fuzzing now.
+The stage of the run you opened draws the tree of inputs the search has grown for the function it is fuzzing now, in 2D or 3D.
 
 The starting inputs are the bright point at the centre, with the coverage they already had. Each tendril grows out from it in its own direction: every new input sits one step further out than the input it came from, so a shallow search stays a small tree near the centre. There is no time axis. Where a dot sits says what it came from, not when it arrived.
-
-![The life line of a run in progress: the tree of the function being fuzzed, growing out from the starting inputs at the centre (sample run on public targets)](docs/images/life-line.png)
 
 Reading it:
 
@@ -761,37 +755,32 @@ Around the drawing:
 - **Blocked hosts** lists the hosts the current target tried to reach and the network policy refused, as `host:port` with the number of attempts, most first (probe and fuzz together). It shows the top 5 and "+N more hosts" for the rest. It is for information only: nothing in it can be allowed, and every host stays blocked. It is hidden when the target has tried no blocked host and in the discovery view. A host can take up to 30 s to show after its first refusal.
 - On a phone-width screen the parts stack: the drawing first, then the numbers, **Last 60 s** and **Trying now**.
 
-<img src="docs/images/life-line-narrow.png" alt="The life line on a phone-width screen: the drawing, then the numbers, Last 60 s and Trying now (sample data)" width="360">
+<img src="docs/images/stage-narrow.png" alt="The stage on a phone-width screen: the drawing, then the numbers, Last 60 s and Trying now (sample data)" width="360">
 
-![The stage of a run in progress: the tree, the numbers on both sides, Trying now and the legend under it (sample data)](docs/images/life-line.png)
+![The stage of a run in progress: the tree, the numbers on both sides, Trying now and the legend under it (sample data)](docs/images/stage.png)
 
 **Building harnesses.** Before the first function is fuzzed, the stage is titled **Building harnesses** and shows one box per harness: queued, building, built, or failed with a short reason, under **N of M harnesses built**. It hands over to the tree when fuzzing starts.
 
-![The stage while the harnesses are built: 0 of 2 harnesses built, one failed with its reason and two building (sample data)](docs/images/life-line-build.png)
+![The stage while the harnesses are built: 0 of 2 harnesses built, one failed with its reason and two building (sample data)](docs/images/stage-build.png)
 
 Before the first input arrives the drawing says **Waiting for the fuzzer**, and between runs **No campaign yet**.
 
 #### What it is trying
 
-The life line also shows what the fuzzer is trying, on every campaign. It shows a sample of the tries and counts them by kind over the last minute. Showing it does not change the run.
+The stage also shows what the fuzzer is trying, on every campaign. It shows a sample of the tries and counts them by kind over the last minute. Showing it does not change the run.
 
 - **Sparks** leave the input each try came from, coloured by kind: **byte edits**, **value flips**, **structure** (repeat, duplicate, move or remove a part), **grafts** (material from another input; the label says which lineage) and **crossover**. While new edges keep arriving they are faint, about two a second, without labels. After 30 seconds without a new edge they show in full: five a second, the newest three labelled on the stage with the mutation, in the same words as the hover (`repeat items ×7`, `flip price to another value`).
 - A try that made a loop run a number of times not seen before flashes amber on its input, with its label, and stays as a faint amber dot for a minute (legend: **new loop count**).
 - **Trying now**, under the drawing, is always open. It counts the last 60 seconds: the tries, how long since the last new edge, and **sparks: N of M tries/s** (how many of the tries are drawn), with a bar of the mix by kind under it. Mutation names show only as labels on the stage. **Last 60 s** adds the **new loop counts** row.
 
-![Trying now under the stage: the last 60 s of tries, sparks drawn per second, and the mix by kind (sample data)](docs/images/life-line-trying.png)
+![Trying now under the stage: the last 60 s of tries, sparks drawn per second, and the mix by kind (sample data)](docs/images/stage-trying.png)
 
-While a run is still finding code, the sparks stay faint and the ticker shows which kinds of mutation are producing the forks:
-
-![The life line while edges are still arriving: faint unlabelled sparks and the Trying now ticker (public stand-in harness, sample run)](docs/images/life-line-trying-growing.png)
 
 With **reduce motion** on, the ticker shows and no sparks are drawn.
 
 #### The target search
 
-An upload with several services is searched for targets service by service. Several services are searched at once: up to `BRIGHT_IDENTIFY_CONCURRENCY` (default `10`; `1` searches them one after another, set in `~/.bright-workspace/.env` like `BRIGHT_IDENTIFY_SHARE`). Up to 10 services, each gets its own search agent; above that, one agent per 5 services, never more than `BRIGHT_IDENTIFY_CONCURRENCY`, and the agents take services from one queue in rank order. The run starts one agent per search up to `BRIGHT_IDENTIFY_CONCURRENCY`: 12 services at the default run 10 searches at once (before, 3). The route groups of a large Next.js service, and of a Next.js app at the archive root, are searched at once in the same way: the agent sends each route group as its own pass in `services_planned`, with `parent_service` set to its app (`.` for an app at the archive root), and with its own `service_pass_started` and `service_pass_finished` events. The searches share one token ledger, so the token limit and the identification share still stop the lowest-ranked services, and `service_pass_started` and `service_pass_finished` events say how many searches are running (`passes_running`). A search that hits the provider's rate limit halves how many run at once and retries. The life line shows that search until the first target is fuzzed. The repository is the bright point at the centre, and each service is one branch, clockwise from the top in the order it is searched: business code first, then tooling, then UI.
-
-![The target search on the life line: one service searched, one being searched, three queued and four not searched, each with its reason, and 14 targets reused (sample data)](docs/images/life-line-discovery.png)
+An upload with several services is searched for targets service by service. Several services are searched at once: up to `BRIGHT_IDENTIFY_CONCURRENCY` (default `10`; `1` searches them one after another, set in `~/.bright-workspace/.env` like `BRIGHT_IDENTIFY_SHARE`). Up to 10 services, each gets its own search agent; above that, one agent per 5 services, never more than `BRIGHT_IDENTIFY_CONCURRENCY`, and the agents take services from one queue in rank order. The run starts one agent per search up to `BRIGHT_IDENTIFY_CONCURRENCY`: 12 services at the default run 10 searches at once (before, 3). The route groups of a large Next.js service, and of a Next.js app at the archive root, are searched at once in the same way: the agent sends each route group as its own pass in `services_planned`, with `parent_service` set to its app (`.` for an app at the archive root), and with its own `service_pass_started` and `service_pass_finished` events. The searches share one token ledger, so the token limit and the identification share still stop the lowest-ranked services, and `service_pass_started` and `service_pass_finished` events say how many searches are running (`passes_running`). A search that hits the provider's rate limit halves how many run at once and retries. The stage shows that search until the first target is fuzzed. The repository is the bright point at the centre, and each service is one branch, clockwise from the top in the order it is searched: business code first, then tooling, then UI.
 
 - A **dim stub** is a service still queued.
 - A **pulsing cyan** branch is the service being searched now.
@@ -803,7 +792,6 @@ An upload with several services is searched for targets service by service. Seve
 - When the agent splits a large app into route groups, the groups replace the app in the view.
 - **identified** in the **Targets** panel and the **Identifying functions** step (`59 found`) count up while the search runs, as each batch of targets is confirmed, also for a single project; a service being searched shows `searching, 13 found`. The count never goes down, and the search's final list replaces it when the search ends.
 
-  ![A single-project run during identification: identified 59 and 59 found, before the first harness is built (sample data)](docs/images/identified-live.png)
 - Targets reused from an earlier run (`FUZZER_TARGETS_FROM`) show on their own **reused** row in the **Targets** panel, next to **identified**, while the search runs. Once the search ends, **identified** is the final count, reused targets included.
 - The agent lists at most 200 services up front. On a larger repository the count reads `200+` (`Discovery 23/200+`) until a search says how many there are.
 
@@ -817,13 +805,11 @@ While several services are searched at once, the card's **Identifying functions*
 
 When the first target starts fuzzing, the drawing fades over to its tree. The **Discovery 5/12** chip next to the title switches back to the search, and again to the tree, for as long as the run goes.
 
-<img src="docs/images/life-line-discovery-narrow.png" alt="The target search on a phone-width screen: services searched, being searched, queued and not searched, with their reasons (sample data)" width="360">
-
 #### 2D and 3D
 
 The **2D | 3D** switch next to the title shows both drawings in 3D.
 
-![The stage in 3D, with the same numbers and Trying now around it (sample data)](docs/images/life-line-3d.png)
+![The stage in 3D, with the same numbers and Trying now around it (sample data)](docs/images/stage-3d.png)
  2D stays the default, and EVE remembers your choice in this browser.
 
 - **The tree** grows organically: each input grows from its parent's tip, so lineages spread out in their own directions, and the farther along a limb, the later it was found. A lineage that keeps finding code keeps growing.
@@ -833,13 +819,9 @@ The **2D | 3D** switch next to the title shows both drawings in 3D.
 - Pointing at a point shows the same details as in 2D. A slow turn runs until you touch it. With reduced motion set in your system, nothing turns or animates.
 - 3D needs WebGL. Without it, the switch stays on 2D.
 
-**Full screen**, next to **Reset view**, puts the life line on the whole screen, in 2D and in 3D. The 2D | 3D switch and the legend stay; the run lanes and the side boxes (**Targets**, the budget, **Last 60 s**) step aside so the drawing fills the screen. **Escape** or **Exit full screen** brings it back. The button is hidden in a browser without full screen.
+**Full screen**, the button after the 2D | 3D switch, puts the stage on the whole screen, in 2D and in 3D. The 2D | 3D switch and the legend stay; the numbers and **Last 60 s** step aside so the drawing fills the screen. **Escape** or **Exit full screen** brings it back. The button is hidden in a browser without full screen.
 
-![The life line in full screen, in 3D (sample run on public targets)](docs/images/life-line-full-screen.png)
-
-![The life line in 3D: each input grows from its parent's tip, and the farther along a limb, the later it was found (public libxml2 recordings, 200,000 execs)](docs/images/life-line-3d-organic.png)
-
-![The target search in 3D: 206 services on a sphere, business at the top and the services not searched at the bottom (sample data)](docs/images/life-line-3d-discovery.png)
+![The stage in full screen, in 2D (sample data)](docs/images/stage-full-screen.png)
 
 The data comes from the fuzzer itself, inside the run's container: it serves its own live view, EVE reads it over this machine's loopback with a token made fresh for that container, and nothing is published to the network. EVE checks the browser's own **Origin** on requests that change something, so a page on another site cannot act as you; a script or a tool that sends no browser origin is not a page and passes with the token alone. With **Remote access** on, your browser reaches it only through EVE, behind EVE's own token.
 
@@ -871,7 +853,7 @@ A stopped run and a run with nothing to fuzz are not failures, so they show no f
 
 Click a run to open it with its findings:
 
-![A finished run's security findings and the Robustness group](docs/images/results.png)
+![A finished run's findings on its run page, each with a box to select it (sample data)](docs/images/results.png)
 
 Each finding shows its severity, a name that says what it is and where (`Path traversal in FileService.getFile`), and the source file. Security findings come first.
 
@@ -960,9 +942,7 @@ The fault at the end of the attack path is labelled with what caught the bug:
 
 A finding that fits none of these shows its raw outcome in capitals, or **FAULT** when no outcome was recorded.
 
-A finding that no replay reproduced shows **confirmed not reproduced** and a coral line in **Proof**:
-
-![A finding whose replay did not reproduce it](docs/images/not-reproduced.png)
+A finding that no replay reproduced shows **confirmed not reproduced** and a coral line in **Proof**.
 
 ### Deserialization and expression-injection findings
 
@@ -1039,7 +1019,7 @@ When installed with `--install` or `--install-daemon`, EVE checks for a new rele
 
 A browser tab that was open during an update shows a notice. You never need a hard refresh: a normal reload always loads the new version.
 
-![The update notice: EVE was updated, with Reload and Dismiss](docs/images/update-notice.png)
+![The update notice above the page: EVE was updated, with Reload and Dismiss (sample data)](docs/images/update-notice.png)
 
 - **Reload** loads the new version. If that would lose something, it asks first: text you typed and have not sent or saved, an upload still in progress, or an open Lab terminal (its shell starts again, and a command running in it stops). **Cancel** keeps everything as it is.
 - **Dismiss** hides the notice until the next update.
