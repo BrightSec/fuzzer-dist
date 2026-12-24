@@ -607,15 +607,15 @@ With one run in progress, **Runs** opens it big at once. With two or more, each 
 
 ![Three runs in progress as tiles under the upload box (sample data)](docs/images/live-tiles.png)
 
-Click a tile to open that run big under the tiles. **All runs**, the first tile, closes it again. The big view is the same page as the run page: the header with **⋯** and **Stop run**, the stats, the steps, and the live view of the function being fuzzed with the **Triage** strip under it, with the other functions fuzzed at the same time beside it under **Also fuzzing**. Click one of those to put it on the stage.
+Click a tile to open that run big under the tiles. **All runs**, the first tile, closes it again. The big view is the same page as the run page: the header with **⋯** and **Stop run**, the stats, the steps, and the live view of the function being fuzzed with the **Triage** strip under it while a target's crashes are checked, with the other functions fuzzed at the same time beside it under **Also fuzzing**. Click one of those to put it on the stage.
 
-![A run opened big from its tile: stats, steps with Triage as step 4, a skip suggestion about the other target fuzzing, the stage, and Also fuzzing on the right (sample data)](docs/images/big-view.png)
+![A run opened big from its tile: the header, stats, steps with Triage as step 4, and the stage (sample data)](docs/images/big-view.png)
 
 ![A single run in progress opens big at once (sample data)](docs/images/big-view-single.png)
 
 A tile's chips (such as `skip?`) and its target count wrap under the severity pills when the tile is narrow, so the count is never cut off.
 
-The big view shows how many targets EVE picked and how many are done, which one it is fuzzing, the findings so far, how long it has run, how many model tokens it has used, and how much disk the run takes. The steps along the top go from **Identifying tech stack** to **Report**, with **Triage** as step 4 once a target's crashes are being checked. Harnesses are built ahead of the run: while EVE fuzzes and triages one target, it builds the next targets' harnesses. When a target is done and the next harness is not ready yet, the card shows the next target at **harness** until it is, then **fuzz**.
+The header names the run, with its status, its run id and its settings (for example *local run · findings only*), and the run's buttons. Under it, the stats show how many targets are done, the findings so far, how long it has run (**running for**, with when it started under it, such as *since Dec 24, 8:42 PM*), how many model tokens it has used, and how much disk the run takes. The steps go from **Identifying tech stack** to **Report**, with **Triage** as step 4 once a target's crashes are being checked: each step with its count and a progress bar. Which functions are being fuzzed right now is on the stage and under **Also fuzzing**. A run that stopped, was interrupted, failed or found nothing to fuzz says why on the line under the header. Harnesses are built ahead of the run: while EVE fuzzes and triages one target, it builds the next targets' harnesses. When a target is done and the next harness is not ready yet, the card shows the next target at **harness** until it is, then **fuzz**.
 
 **Preparing the project.** Between finding the functions and building the first harness, EVE builds an image of your project once, so every harness can start from it. Step 2 then reads **Preparing the project** with what EVE is doing and for how long: *reading how the project builds*, *building the project image* or *checking the code imports*, for example **Preparing the project · building the project image · 1m 12s**. The stage draws it too, titled **Preparing the project**, as one block for the project image. When it is done, step 2 reads *project image ready* (or *no build step needed*) and the run moves on to step 3. When the project could not be prepared, step 2 says why in plain words, such as *Couldn't prepare the project: the project didn't build (a package it needs is missing). EVE will build what each function needs as part of its own harness.* The run goes on: each harness then builds what its function needs.
 
@@ -643,7 +643,7 @@ The run page has no log panel of its own. **⋯ → Live log** opens the run's l
 
 ![The run's ⋯ menu: Live log, Copy run id, Rename, Download logs and Change token limit (sample data)](docs/images/run-menu.png)
 
-The stage draws the function being fuzzed as it happens: see [The run view](#the-run-view) below. Under it, the **Triage** strip shows what became of the crashes it found: see [Triage](#triage) below.
+The stage draws the function being fuzzed as it happens: see [The run view](#the-run-view) below. Under it, the **Triage** strip shows the crashes being checked now, and the **Triage** tab below the findings keeps every finished target: see [Triage](#triage) below.
 
 Below the stage, the run's **Functions** list shows each function's language (C++, Python and so on) and file as soon as EVE has picked the targets, before any harness is built. A PHP script that handles a request itself, with no function to call, is listed as a target named after its file, such as `pages/view.php (request handler)`, and gets a PHP harness that feeds it the request.
 
@@ -759,13 +759,16 @@ The starting inputs are the bright point at the centre, with the coverage they a
 
 Reading it:
 
-- A **tendril** is one lineage of inputs, in its own neon colour. Each living lineage has a colour, shifting a little as it grows outward.
+- A **tendril** is one lineage of inputs, in its own neon colour. Each lineage has a colour, shifting a little as it grows outward, and keeps a dimmer shade of it once it goes quiet.
+- **Fine lines** are code: each one is one code edge reached (legend: **one line per code edge**). The spray round the centre is the coverage the starting inputs already had, and the lines off an input are the new edges it found. Where a line points means nothing; how many there are is the count. A dense spray fades so the tree stays readable through it.
+- **Short faint stubs** on an input are tries the fuzzer sampled from it in the last two minutes, coloured by the kind of change (legend: **sampled tries, last 2 min**).
 - Branches never cross, and a chain of single children is one smooth limb with its dots on it. The tree is scaled to fill the card.
 - A limb glows brighter and a little thicker the more code everything above it has found, relative to this run's biggest lineage.
 - A **glowing dot** is a fork whose inputs found 3 or more new code edges between them. The biggest forks are labelled with that count (`+48 new edges`) at the outer end of their branch; at most three labels show, and one that would land on another is left off.
 - A **bright pink spot** is a crash, on the input that caused it, in 2D, 3D, full screen and the **Also fuzzing** thumbnails. A crash is a candidate until triage has checked it: its spot turns gold while it is checked (legend: **under triage**) and teal once triage keeps it as a finding (legend: **finding**). A crash triage drops leaves the tree. Click a teal spot, or press **Enter** on it, to open its finding; a pink or gold spot opens nothing.
-- A **crossover** is drawn as a second, thinner limb from the donor's tip to a point on the child's limb, in a blend of both lineages' colours (legend: **crossover**). Only crossovers that found code are drawn, the 24 that found the most, and the hover names both parents. In 2D and in 3D.
-- **Dim** is an input the fuzzer no longer uses, or a lineage that has stopped finding code. A lineage that has just gone quiet stays drawn, dim and short, for about a minute, then fades out; the rest are only counted under the centre (`seed: 3,005 edges, 278 quiet lineages`). When every lineage has gone quiet, they are all drawn dimmed.
+- A **crossover** is drawn as a second, thinner limb from the donor's tip to a point on the child's limb, in a blend of both lineages' colours (legend: **crossover**). Every crossover whose donor is drawn is shown, a quiet one as dim as its own limb, and the hover names both parents. In 2D and in 3D.
+- **Dim** is an input the fuzzer no longer uses, or a lineage that has stopped finding code: it keeps its colour, dimmer. A lineage that has just gone quiet stays drawn, dim and short, for about a minute, then fades out; the rest are only counted under the centre (`seed: 3,005 edges, 278 quiet lineages`). When every lineage has gone quiet, they are all drawn dimmed.
+- In **3D** the lineages grow out in every direction round the starting inputs, below them as well as above, and the view is framed to fill the stage.
 - Motion says what is happening and nothing more: a new input grows out of its parent, the tree glides when it rearranges, the newest inputs are brighter for a few seconds, and the tips of lineages still finding code pulse slowly. A card where nothing changes does no work. With your system's **reduce motion** setting on, nothing moves.
 - Point at anything, or give the drawing keyboard focus and use the arrow keys, **Home**, **End** and **Escape**, and a small box beside the input says what it was (nothing on the page moves; **Escape** hides it): the edges it found, the run's coverage when it arrived, its lineage and generation, and the mutations behind it, such as `insert 2 bytes into t0` or `arith w45 +30`, each part on its own line. These details show only in that box; the numbers above the stage keep showing the campaign. A crash's box says what was found and where: **Crash (candidate)** and the kind of crash, such as *Heap buffer overflow*, then the first line of its error, the function, file and source line, the input's size and after how many inputs it came, and where triage is with it (*Triage: waiting (starts when fuzzing this target ends)*, *Triage: checking*, or *Kept · High · click to open the finding*). Mutation labels name what was changed and how much, never any of the input's own bytes. The hover names the finding's outcome and each input's parent. A target fuzzed again in the same run (after a harness rebuild) starts a fresh tree, so the second campaign never shows the first one's inputs or findings, and a finding's hover reads its class, or plain *Finding*, never *undefined*. Two targets that share a name (two `POST` handlers) each get their own tree.
 
@@ -783,7 +786,7 @@ Around the drawing:
 
 <img src="docs/images/stage-narrow.png" alt="The stage on a phone-width screen: the drawing, then the numbers, Last 60 s and Trying now (sample data)" width="360">
 
-![The stage of a run in progress: the tree, the numbers on both sides, Trying now and the legend under it (sample data)](docs/images/stage.png)
+![The stage of a run in progress: the tree with a line per code edge, the numbers on both sides, Trying now and the legend under it (sample data)](docs/images/stage.png)
 
 ![Pointing at an input: a box beside it with the edges it found, when it arrived, its lineage and the changes behind it (sample data)](docs/images/stage-hover.png)
 
@@ -807,7 +810,7 @@ Before the first input arrives the drawing says **Waiting for the fuzzer**, and 
 
 When a target has finished fuzzing, EVE checks its crashes, and the run's steps show **Triage** as step 4 with the run's counts so far, for example **1 kept · 1 dropped · checking dtls1_process_heartbeat**. The counts stay on step 4 after triage ends. A run made by an agent before v0.66.24 shows step 4 too, worked out from its findings.
 
-![Step 4 Triage: 1 kept, 1 dropped, checking dtls1_process_heartbeat (sample data)](docs/images/triage-step.png)
+![The steps: Fuzzing targets 3/4 with its bar, Triage as step 4 with 2 kept, 0 dropped and the target it is checking (sample data)](docs/images/triage-step.png)
 
 Under the stage, the **Triage** strip has a card for each distinct bug in the target, named in plain words (*Heap-buffer-overflow READ*, *Memory blow-up*, *Hang*) with how many crashes it groups. Each card gets its verdict as soon as triage has decided that bug, so the cards fill one by one while the others are still being checked. The strip says how many are left and the verdicts so far, such as **Checking 2 bugs · 1 kept, 0 dropped so far**, then **Finishing the final checks** once every bug has one. If those final checks change a verdict, the card shows the final one. Each card shows four checks:
 
@@ -818,11 +821,13 @@ Under the stage, the **Triage** strip has a card for each distinct bug in the ta
 
 The card's chip reads **Checking** while triage works on it, then **Kept** with the severity or **Dropped**, and one plain sentence says why. A kept bug has **Open finding ›**, which opens its row in the findings list. Point at a card to light its crashes on the tree.
 
-![The Triage strip: one bug being checked on dtls1_process_heartbeat, and the finished triage of tls1_process_heartbeat with one bug kept as High and one dropped, each with its reason (sample data)](docs/images/triage-strip.png)
+![The Triage strip under the stage: two bugs of decode_extended_record being checked, Replay and Same bug? done, Reach and Impact checking (sample data)](docs/images/triage-strip.png)
 
-A target's results stay in the strip for at least a minute after its triage ends, and the latest ones stay until you open another run. Older targets fold under **Earlier**, with their kept and dropped counts; click it to see their cards again. On a run from an agent before v0.66.24, each card is one of the target's findings, kept or dropped as the findings list says, with no checks. When triage stops before it has checked every bug, the strip says *Triage stopped before it finished: these crashes are listed for a manual check*.
+The strip shows only the targets being checked now. When a target's triage ends, it moves to the **Triage** tab under the findings, after **Left out functions**, which counts the targets triaged so far (**Triage 2**). The tab lists every finished target, the most recently finished first, with the same cards: checks, verdict, reason and **Open finding ›**. It shows once a target has finished triage. On a run from an agent before v0.66.24, each card is one of the target's findings, kept or dropped as the findings list says, with no checks. When triage stops before it has checked every bug, the card says *Triage stopped before it finished: these crashes are listed for a manual check*.
 
-![A minute later: tls1_process_heartbeat folded under Earlier, 1 kept, 1 dropped (sample data)](docs/images/triage-earlier.png)
+![The Triage tab: two finished targets, one bug kept as Low and one listed under Robustness (sample data)](docs/images/triage-tab.png)
+
+Step 4's counts agree with the findings list: a bug triage kept that the findings list then puts under Robustness counts as dropped, and its card reads *Dropped: Listed under Robustness in this run's findings*. A finding renamed in the Lab still counts under its target.
 
 #### What it is trying
 
