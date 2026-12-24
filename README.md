@@ -809,7 +809,7 @@ When a target has finished fuzzing, EVE checks its crashes, and the run's steps 
 
 ![Step 4 Triage: 1 kept, 1 dropped, checking dtls1_process_heartbeat (sample data)](docs/images/triage-step.png)
 
-Under the stage, the **Triage** strip has a card for each distinct bug in the target, named in plain words (*Heap-buffer-overflow READ*, *Memory blow-up*, *Hang*) with how many crashes it groups. While a target is checked, the strip says how many of its bugs are being checked together, such as **Checking 2 bugs**. Each card shows four checks:
+Under the stage, the **Triage** strip has a card for each distinct bug in the target, named in plain words (*Heap-buffer-overflow READ*, *Memory blow-up*, *Hang*) with how many crashes it groups. Each card gets its verdict as soon as triage has decided that bug, so the cards fill one by one while the others are still being checked. The strip says how many are left and the verdicts so far, such as **Checking 2 bugs · 1 kept, 0 dropped so far**, then **Finishing the final checks** once every bug has one. If those final checks change a verdict, the card shows the final one. Each card shows four checks:
 
 - **Replay**: whether the crash happens again in a fresh run.
 - **Same bug?**: whether its crashes are one bug.
