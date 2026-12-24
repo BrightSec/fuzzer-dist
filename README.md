@@ -49,7 +49,7 @@ About five minutes of setup. After that, a run goes on by itself.
 5. **Start a run.** Drop a source archive (`.zip`, `.tar`, `.tar.gz` or `.tgz`) on **First run**, or press **Choose archive**. Later runs start from **Runs**, where you can also paste a repository link. **New run** shows the **Name** and **Fix findings**; the rest is under **More options**, and the defaults are fine: Reasoning effort High, no Guidance. **Fix findings** is on by default. On a repository-link run it opens a pull request with the fixes; turn it off to only report. Press **Start run**.
 6. **Follow it.** A single run opens big on **Runs**: its stats, steps and the live view of the function being fuzzed, with **Triage** under it once a target's crashes are checked. With two or more runs, each is a tile under **In progress**; click one to open it big. The **Functions (N)** list shows every function EVE picked, with its file and a language tag. **⋯ → Live log** shows the detail.
 7. **Read your first finding.** A finished run moves to **History**. Open the most severe finding. Its **Summary** first plays a short story of what the input did inside your code, then tells the attack in six panels, from the entry to the proof, and the **Attack path** below shows how the fuzzer got there. See [Read a finding](#read-a-finding).
-8. **Know the labels.** The last step of the attack path names what caught the bug: **CRASH**, **MISMATCH**, **ESCAPE**, **RESOURCE** or **INVARIANT**. A coral **Not reproduced** means a replay did not trigger it again. See [Labels](#labels).
+8. **Know the labels.** The last step of the attack path names what caught the bug: **CRASH**, **MISMATCH**, **ESCAPE**, **HANG**, **MEMORY**, **CPU** or **INVARIANT**. A coral **Not reproduced** means a replay did not trigger it again. See [Labels](#labels).
 9. **Watch a repository (optional).** To have EVE scan each new pull request, open **Repos**, press **+ Add repo** and paste the repository's link. EVE checks the link with the repository token from Settings, adds the repo, then asks which branch and pull requests to watch. See [Add a repo](#add-a-repo).
 
 Next: **Open in Lab** gives you a shell with the input at `/payload` and `/repro.sh`, and a Lab AI that works the finding with you. To check your static-analysis results, start a run with a SARIF file (see [Validate SAST results](#8-validate-sast-results-optional)).
@@ -478,7 +478,7 @@ Saving runs the **System check** on the **Status** tab. It also runs at startup,
 
 A green line is fine. A yellow line is a warning and says what to do; runs can still start. A red line blocks runs until you fix it. When a line fails, the **Status** tab shows a badge.
 
-Below the check, **EVE log** shows what EVE itself is doing: startup, tool and update checks, runs starting and ending, and errors. Below it, the **Restart EVE** panel has **Restart EVE…** (see [Restart EVE](#restart-eve)).
+Below the check, **EVE log** shows what the EVE service itself does: startup, updates, the system check and errors. What a run does (its starts and stops, renames, Skip and other commands, Lab edits, answers to host questions) is in that run's own log (**⋯ → Live log**, **⋯ → Download logs**). An error always shows here. Below it, the **Restart EVE** panel has **Restart EVE…** (see [Restart EVE](#restart-eve)).
 
 ---
 
@@ -797,22 +797,22 @@ Before the first input arrives the drawing says **Waiting for the fuzzer**, and 
 
 #### Triage
 
-When a target has finished fuzzing, EVE checks its crashes, and the run's steps show **Triage** as step 4 with the run's counts so far, for example **1 kept · 1 dropped · checking dtls1_process_heartbeat**. The counts stay on step 4 after triage ends.
+When a target has finished fuzzing, EVE checks its crashes, and the run's steps show **Triage** as step 4 with the run's counts so far, for example **1 kept · 1 dropped · checking dtls1_process_heartbeat**. The counts stay on step 4 after triage ends. A run made by an agent before v0.66.24 shows step 4 too, worked out from its findings.
 
 ![Step 4 Triage: 1 kept, 1 dropped, checking dtls1_process_heartbeat (sample data)](docs/images/triage-step.png)
 
-Under the stage, the **Triage** strip has a card for each distinct bug in the target, named in plain words (*Heap-buffer-overflow READ*, *Memory blow-up*, *Hang*) with how many crashes it groups. Each card shows four checks:
+Under the stage, the **Triage** strip has a card for each distinct bug in the target, named in plain words (*Heap-buffer-overflow READ*, *Memory blow-up*, *Hang*) with how many crashes it groups. While a target is checked, the strip says how many of its bugs are being checked together, such as **Checking 2 bugs**. Each card shows four checks:
 
 - **Replay**: whether the crash happens again in a fresh run.
 - **Same bug?**: whether its crashes are one bug.
-- **Reach**: whether input from outside reaches the code that crashed.
+- **Reach**: whether input from outside reaches the code that crashed, and from where, such as *From a file given to the compiler*.
 - **Impact**: what the bug lets that input do.
 
 The card's chip reads **Checking** while triage works on it, then **Kept** with the severity or **Dropped**, and one plain sentence says why. A kept bug has **Open finding ›**, which opens its row in the findings list. Point at a card to light its crashes on the tree.
 
 ![The Triage strip: one bug being checked on dtls1_process_heartbeat, and the finished triage of tls1_process_heartbeat with one bug kept as High and one dropped, each with its reason (sample data)](docs/images/triage-strip.png)
 
-A target's results stay in the strip for at least a minute after its triage ends, and the latest ones stay until you open another run. Older targets fold under **Earlier**, with their kept and dropped counts; click it to see their cards again. When triage stops before it has checked every bug, the strip says *Triage stopped before it finished: these crashes are listed for a manual check*.
+A target's results stay in the strip for at least a minute after its triage ends, and the latest ones stay until you open another run. Older targets fold under **Earlier**, with their kept and dropped counts; click it to see their cards again. On a run from an agent before v0.66.24, each card is one of the target's findings, kept or dropped as the findings list says, with no checks. When triage stops before it has checked every bug, the strip says *Triage stopped before it finished: these crashes are listed for a manual check*.
 
 ![A minute later: tls1_process_heartbeat folded under Earlier, 1 kept, 1 dropped (sample data)](docs/images/triage-earlier.png)
 
@@ -909,7 +909,9 @@ Click a run to open it with its findings:
 
 ![A finished run's findings on its run page, each with a plain name, its severity in its colour and a box to select it (sample data)](docs/images/results.png)
 
-Each finding shows its severity in its own colour (**Critical**, **High**, **Medium**, **Low**), a name that says what it is and where (`Path traversal in FileService.getFile`, `Forged token accepted in AuthService.validateToken`, `Input changes the SQL query in TestimonialsService.count`), and the source file. The name is the same everywhere EVE shows the finding: the run's list, the Dashboard's headline findings, History, the report, the Lab and the dialogs. **Findings by type** on the Dashboard uses plain names as well, such as *SSRF*, *Path traversal* and *OS command injection*. Security findings come first. The **findings** number in the run's stats row has the same counts by severity under it, as **C**, **H**, **M** and **L**.
+Each finding shows its severity in its own colour (**Critical**, **High**, **Medium**, **Low**), a name that says what it is and where (`Path traversal in FileService.getFile`, `Forged token accepted in AuthService.validateToken`, `Input changes the SQL query in TestimonialsService.count`), and the source file. The name is the same everywhere EVE shows the finding: the run's list, the Dashboard's headline findings, History, the report, the Lab and the dialogs. **Findings by type** on the Dashboard uses plain names as well, such as *SSRF*, *Path traversal*, *OS command injection* and *Hang (denial of service)*.
+
+An input that makes your app hang or use far too much memory or CPU is a denial of service: EVE sent that input and the app froze or swelled. Its name says so, with the input's size: `App hangs on an 11-byte input in parse_line_number`, `App uses 159 MiB on a 3,576-byte input in decode`, `App uses 3.7 s of CPU on a 282-byte input in FromBytes`. Its **Outcome** reads **Hang (denial of service)**, **Memory blow-up (denial of service)** or **CPU blow-up (denial of service)**, and **Process impact** says what that does to your service, such as *The worker stays busy and doesn't serve other requests while it runs.* Security findings come first. The **findings** number in the run's stats row has the same counts by severity under it, as **C**, **H**, **M** and **L**.
 
 ![The run's stats row: 4 findings, with C 1, H 1, M 1 and L 1 under the number (sample data)](docs/images/run-stats-severity.png)
 
@@ -937,8 +939,8 @@ Click a finding to open it. At the top, **Open in Lab**, **Move to Robustness…
 | Memory fault (buffer overflow, use after free, null pointer) | The memory block, its size, and the bytes the input read or wrote past it, such as *Read 16,384 bytes just past the end of a 34-byte heap block* |
 | SQL injection | The input as it should stay (one string value) and as it was read: the byte that closed the value and the SQL it added |
 | Value outside an allowed range | A number line with the allowed range and where the input's value landed, such as *quantity = -5 is outside the allowed range 1 to 100* |
-| Timeout | How long one input took against the time limit |
-| Memory or CPU blow-up | How much memory or CPU time one input used, against what it used before and the limit |
+| Hang | The time limit and how long one input kept the app busy past it, such as *An 11-byte input kept the worker busy past the 5,000 ms limit* |
+| Memory or CPU blow-up | How much one input grew memory over what it used before, or how much CPU time it used, such as *A 3,576-byte input grew memory by 159 MiB* |
 | Forged token | The path a forged token should take (denied) next to the one it took (accepted) |
 | Outbound call | The function and the host, file or program it reached outside the app, such as a connection to `169.254.169.254:80` |
 
@@ -955,9 +957,9 @@ Beside the drawing, the path from the entry to the fault lights up step by step.
 
 ![An outbound call: loadUrl connecting to 169.254.169.254:80, outside the app (sample data)](docs/images/story-outbound.png)
 
-![A timeout: one input took 5,012 ms against a 5,000 ms limit (sample data)](docs/images/story-timeout.png)
+![A hang: a 69-byte input kept the worker busy for 5,012 ms, past the 5,000 ms limit (sample data)](docs/images/story-timeout.png)
 
-![A memory blow-up: a 164-byte input used 2 GiB against 60 MiB before it (sample data)](docs/images/story-blowup.png)
+![A memory blow-up: a 164-byte input grew memory by 2.1 GiB over 60 MiB before it (sample data)](docs/images/story-blowup.png)
 
 ![A crash with nothing to draw: the simple track over the six panels (sample data)](docs/images/story-track.png)
 
@@ -972,7 +974,7 @@ A finding carried over from an earlier run is marked **↩ run bfb068** next to 
 | **1 Entry** | The entry point, such as an HTTP route. |
 | **2 Input** | The exact input the fuzzer sent. |
 | **3 Target** | The function that received it, and the file and line. |
-| **4 Fault** | The fault: a sanitizer error with the frame where it happened, or the expected and actual values. |
+| **4 Fault** | The fault: a sanitizer error with the frame where it happened, the expected and actual values, or for a hang the input and the limit it kept the app busy past. |
 | **5 Impact** | What an attacker gains, in one sentence. |
 | **6 Proof** | The replay command, and the execution where the fuzzer found it. |
 
@@ -996,13 +998,15 @@ On a narrow screen (below 480 px) **Entry**, **Impact** and **Proof** fold to on
 
 ![An open finding with the note that EVE could not save its fix to the repository (sample data)](docs/images/finding-fix-note.png)
 
-Below the Summary come any edits and attachments from the Lab, the details (Impact, Outcome, Target, Found after, Resource usage), and the **Attack path**:
+Below the Summary come any edits and attachments from the Lab, the details (Impact, Process impact, Outcome, Target, Found after, Resource usage), and the **Attack path**:
 
 ![The attack path: from the function's entry through each discovery to the fault, with the fault step ringed](docs/images/attack-path.png)
 
 The attack path is how the fuzzer reached the input that broke the code. It starts at the function's entry with its seed. Each rise is a discovery that reached new code, labelled with the mutation that did it. A flat stretch marked **stuck** is the search trying without getting further. A thin curve ending in ✕ is a dead end. The last point is the fault. Click a Summary panel to light up its steps on the path, or click a step to light up its panel. **Show steps** lists every step as text.
 
 After the attack path come the **Assessment**, **Reachable from**, **Attacker controls**, **Exploitability**, **Reproduce** (the exact input as a copy-paste command), the payload bytes and the harness output.
+
+These sections say what EVE showed, not what it didn't: a section with nothing shown is left out. What someone needs before they can send the input, such as being signed in, a role or a setting, is in **Reachable from** next to the route, or in **Attacker controls**. The report's Markdown, Copy, Download and Print use the same words as the page.
 
 **Reproducer file.** A finding that came with input bytes names the file that reproduces it, as a path inside the run's own report directory. The file holds exactly the bytes the fuzzer fed the target, so it can be replayed without decoding anything out of the report. A finding whose payload cannot be named that way, because the run kept no report directory, shows no path; it never shows a path on the host outside the report.
 
@@ -1023,14 +1027,16 @@ The real payload is the part between the blank line and the closing `--BrightSel
 
 The fault at the end of the attack path is labelled with what caught the bug:
 
-![The five fault labels: CRASH, MISMATCH, ESCAPE, RESOURCE and INVARIANT](docs/images/labels.png)
+![The fault labels: CRASH, MISMATCH, ESCAPE, HANG, MEMORY, CPU and INVARIANT](docs/images/labels.png)
 
 | Label | Meaning |
 | --- | --- |
 | **CRASH** | The program faulted: a sanitizer report (such as a heap buffer overflow or use-after-free), a signal, a panic or an uncaught exception. |
 | **MISMATCH** | The code gave a different result than it should for the same input. **Fault** shows the expected value next to the actual one. |
 | **ESCAPE** | The input made the code act outside its boundary, such as opening a file outside the allowed folder. Path traversal, SSRF, XXE and command-injection findings get this label too. |
-| **RESOURCE** | The input hit a memory or CPU limit (**Memory limit exceeded**, **CPU limit exceeded**), or made the code hang. **Fault** shows the usage. |
+| **HANG** | The input kept the code busy past the time limit: a denial of service. **Fault** shows the input and the limit. |
+| **MEMORY** | The input made the code use far too much memory. **Fault** shows how much it grew. |
+| **CPU** | The input made the code use far too much CPU time. **Fault** shows the usage. |
 | **INVARIANT** | A rule the code must always keep was broken, such as a token without a valid signature being accepted. |
 
 A finding that fits none of these shows its raw outcome in capitals, or **FAULT** when no outcome was recorded.
@@ -1057,8 +1063,6 @@ Severity works differently for these findings:
 | **Critical** | Only when triage rated the finding High or above and EVE confirmed it again in a fresh container. |
 | **High** | The most these findings get otherwise. |
 | **Medium** at most, marked for human review | EVE could not confirm the finding. Check it yourself before you act on it. |
-
-The **Triage guard** line in the finding's details says which of these applied.
 
 The finding shows that the input picks which type gets created, which is what deserialization and expression-injection attacks need. Its impact shows as `logic-bypass`, not code execution, unless the evidence shows execution. A replay in the Lab or your own shell may print less in **Harness output**, and that is normal.
 
