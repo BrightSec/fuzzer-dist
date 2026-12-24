@@ -47,7 +47,7 @@ About five minutes of setup. After that, a run goes on by itself.
    ![Set up EVE with every check passed and First run open (sample data)](docs/images/setup-card-ready.png)
 
 5. **Start a run.** Drop a source archive (`.zip`, `.tar`, `.tar.gz` or `.tgz`) on **First run**, or press **Choose archive**. Later runs start from **Runs**, where you can also paste a repository link. **New run** shows the **Name** and **Fix findings**; the rest is under **More options**, and the defaults are fine: Reasoning effort High, no Guidance. **Fix findings** is on by default. On a repository-link run it opens a pull request with the fixes; turn it off to only report. Press **Start run**.
-6. **Follow it.** A single run opens big on **Runs**: its stats, steps, live log and the live view of the function being fuzzed. With two or more runs, each is a tile under **In progress**; click one to open it big. The **Functions (N)** list shows every function EVE picked, with its file and a language tag. **Live log** shows the detail.
+6. **Follow it.** A single run opens big on **Runs**: its stats, steps and the live view of the function being fuzzed, with **Triage** under it once a target's crashes are checked. With two or more runs, each is a tile under **In progress**; click one to open it big. The **Functions (N)** list shows every function EVE picked, with its file and a language tag. **⋯ → Live log** shows the detail.
 7. **Read your first finding.** A finished run moves to **History**. Open the most severe finding. Its **Summary** first plays a short story of what the input did inside your code, then tells the attack in six panels, from the entry to the proof, and the **Attack path** below shows how the fuzzer got there. See [Read a finding](#read-a-finding).
 8. **Know the labels.** The last step of the attack path names what caught the bug: **CRASH**, **MISMATCH**, **ESCAPE**, **RESOURCE** or **INVARIANT**. A coral **Not reproduced** means a replay did not trigger it again. See [Labels](#labels).
 9. **Watch a repository (optional).** To have EVE scan each new pull request, open **Repos**, press **+ Add repo** and paste the repository's link. EVE checks the link with the repository token from Settings, adds the repo, then asks which branch and pull requests to watch. See [Add a repo](#add-a-repo).
@@ -603,15 +603,15 @@ With one run in progress, **Runs** opens it big at once. With two or more, each 
 
 ![Three runs in progress as tiles under the upload box (sample data)](docs/images/live-tiles.png)
 
-Click a tile to open that run big under the tiles. **All runs**, the first tile, closes it again. The big view is the same page as the run page: the header with **Hide log**, **⋯** and **Stop run**, the stats, the steps, the live log, and the live view of the function being fuzzed, with the other functions fuzzed at the same time beside it under **Also fuzzing**. Click one of those to put it on the stage.
+Click a tile to open that run big under the tiles. **All runs**, the first tile, closes it again. The big view is the same page as the run page: the header with **⋯** and **Stop run**, the stats, the steps, and the live view of the function being fuzzed with the **Triage** strip under it, with the other functions fuzzed at the same time beside it under **Also fuzzing**. Click one of those to put it on the stage.
 
-![A run opened big from its tile: stats, steps, a skip suggestion above the live log and the stage, and Also fuzzing on the right (sample data)](docs/images/big-view.png)
+![A run opened big from its tile: stats, steps with Triage as step 4, a skip suggestion about the other target fuzzing, the stage, and Also fuzzing on the right (sample data)](docs/images/big-view.png)
 
 ![A single run in progress opens big at once (sample data)](docs/images/big-view-single.png)
 
 A tile's chips (such as `skip?`) and its target count wrap under the severity pills when the tile is narrow, so the count is never cut off.
 
-The big view shows how many targets EVE picked and how many are done, which one it is fuzzing, the findings so far, how long it has run, how many model tokens it has used, and how much disk the run takes. The steps along the top go from **Identifying tech stack** to **Report**. Harnesses are built ahead of the run: while EVE fuzzes and triages one target, it builds the next targets' harnesses. When a target is done and the next harness is not ready yet, the card shows the next target at **harness** until it is, then **fuzz**.
+The big view shows how many targets EVE picked and how many are done, which one it is fuzzing, the findings so far, how long it has run, how many model tokens it has used, and how much disk the run takes. The steps along the top go from **Identifying tech stack** to **Report**, with **Triage** as step 4 once a target's crashes are being checked. Harnesses are built ahead of the run: while EVE fuzzes and triages one target, it builds the next targets' harnesses. When a target is done and the next harness is not ready yet, the card shows the next target at **harness** until it is, then **fuzz**.
 
 **Preparing the project.** Between finding the functions and building the first harness, EVE builds an image of your project once, so every harness can start from it. Step 2 then reads **Preparing the project** with what EVE is doing and for how long: *reading how the project builds*, *building the project image* or *checking the code imports*, for example **Preparing the project · building the project image · 1m 12s**. The stage draws it too, titled **Preparing the project**, as one block for the project image. When it is done, step 2 reads *project image ready* (or *no build step needed*) and the run moves on to step 3. When the project could not be prepared, step 2 says why in plain words, such as *Couldn't prepare the project: the project didn't build (a package it needs is missing). EVE will build what each function needs as part of its own harness.* The run goes on: each harness then builds what its function needs.
 
@@ -635,11 +635,11 @@ When the token limit is well under what a large codebase needs, the run says so 
 
 ![A finished run card stopped at the scan time limit, with the link to Settings > Runs (sample data)](docs/images/run-card-time-limit.png)
 
-While a run is live, its **live log** sits above the stage, with **run** and **build** tabs, text size, **Pop out**, **Download .zip** and **Full log**. **Hide log** in the header closes it, and **Live log** brings it back. A finished run shows no live log.
+The run page has no log panel of its own. **⋯ → Live log** opens the run's log in a window, with **run** and **build** tabs, text size and **Download .zip**, and **⋯ → Download logs** saves every log of the run as one zip.
 
-![The live log above the stage: the run tab, with the build tab beside it (sample data)](docs/images/live-log.png)
+![The run's ⋯ menu: Live log, Copy run id, Rename, Download logs and Change token limit (sample data)](docs/images/run-menu.png)
 
-Under the live log, the stage draws the function being fuzzed as it happens: see [The run view](#the-run-view) below.
+The stage draws the function being fuzzed as it happens: see [The run view](#the-run-view) below. Under it, the **Triage** strip shows what became of the crashes it found: see [Triage](#triage) below.
 
 Below the stage, the run's **Functions** list shows each function's language (C++, Python and so on) and file as soon as EVE has picked the targets, before any harness is built. A PHP script that handles a request itself, with no function to call, is listed as a target named after its file, such as `pages/view.php (request handler)`, and gets a PHP harness that feeds it the request.
 
@@ -650,7 +650,7 @@ Below the stage, the run's **Functions** list shows each function's language (C+
   Every target is its own row, also when several share a name, such as the `POST` handlers of a Next.js app: each `POST` row has its own file, state, faults, budget and coverage line.
 
   ![The Functions list with three POST handlers, each on its own row with its own file and state (sample data)](docs/images/functions-same-name.png)
-- **Live log** shows the run's detailed log as it happens, in two tabs: **run** (fuzzing and triage, one target at a time) and **build** (the harness builds). In the log file itself (**⋯ → Download logs**), each line carries its stream right after the timestamp, `[run]` or `[build]`, and the run keeps one log: there is no separate background log any more. A line written inside one of the searches that run side by side, or inside one of the harness builds, carries a worker tag after the stream: `[run] [pass 3 · orders-service] [Inference] Turn 4/75 ...` names the search (pass 3) and its service, and `[build] [lane 2 · parse_header] [Fuzz] ...` names the build lane and the function it builds. Live log shows the worker tag too. A line outside a search or build has no worker tag.
+- **⋯ → Live log** shows the run's detailed log as it happens, in two tabs: **run** (fuzzing and triage, one target at a time) and **build** (the harness builds). In the log file itself (**⋯ → Download logs**), each line carries its stream right after the timestamp, `[run]` or `[build]`, and the run keeps one log: there is no separate background log any more. A line written inside one of the searches that run side by side, or inside one of the harness builds, carries a worker tag after the stream: `[run] [pass 3 · orders-service] [Inference] Turn 4/75 ...` names the search (pass 3) and its service, and `[build] [lane 2 · parse_header] [Fuzz] ...` names the build lane and the function it builds. Live log shows the worker tag too. A line outside a search or build has no worker tag.
 
 
   Lines worth knowing:
@@ -712,6 +712,10 @@ A function whose fuzzer exits with an error before its first progress line (for 
 
 **Skip suggestions.** While a target is fuzzed, EVE offers to skip it when no new code edge or finding came for 10 minutes, or when the last 3 progress reports were all under 200 executions/s. The card counts the function's work in inputs tried: when it last found a new edge and how many it has tried now. The card sits above the stage, with the run's other cards that ask you something. Choose **Skip to next target** or **Keep fuzzing**. An answered card leaves. **Keep fuzzing** holds the suggestion back for that target for 10 minutes, also across an EVE restart. Nothing happens if you don't answer: the agent never skips a target by itself. A run waiting on one shows a `skip?` chip on its tile. The admin can answer on any run, an **Operate** token on the runs it started; a **Read** token sees the card without buttons. A target whose harness makes no executions for 5 minutes is failed, not skipped, and shows *No executions for 5 min*.
 
+Every card names its target first, for example **`PEM_read_bio` · Execution rate is very low (150/s, under 200/s). Skip to the next target?** With several targets fuzzing at once, each target with a suggestion gets its own card. A card about a target that is not the one on the stage says **Also fuzzing: `PEM_read_bio`** and has **Show it**, which puts that target on the stage. A target you skip, or one that has finished fuzzing, leaves the stage, the **Also fuzzing** list and the steps' current target at once.
+
+![A skip suggestion about the other target fuzzing: Also fuzzing: PEM_read_bio, with Show it (sample data)](docs/images/skip-also-fuzzing.png)
+
 **Targets that share a name.** Targets with the same name, such as the `POST` handlers of a Next.js app, are kept apart: skipping one leaves the **Skip target** button, the skip suggestions and the restart storm card of the next one in place, and **Keep fuzzing** holds back only the target you kept. If the target a card or **Skip target** was about has already ended when you click, the card shows *That target already finished; nothing was skipped* and nothing is skipped.
 
 ![A skip suggestion answered after its target ended: That target already finished; nothing was skipped (sample data)](docs/images/skip-already-finished.png)
@@ -751,11 +755,11 @@ Reading it:
 - Branches never cross, and a chain of single children is one smooth limb with its dots on it. The tree is scaled to fill the card.
 - A limb glows brighter and a little thicker the more code everything above it has found, relative to this run's biggest lineage.
 - A **glowing dot** is a fork whose inputs found 3 or more new code edges between them. The biggest forks are labelled with that count (`+48 new edges`) at the outer end of their branch; at most three labels show, and one that would land on another is left off.
-- A **bright pink spot** is a finding, on the input that caused it, in 2D, 3D, full screen and the **Also fuzzing** thumbnails.
+- A **bright pink spot** is a crash, on the input that caused it, in 2D, 3D, full screen and the **Also fuzzing** thumbnails. A crash is a candidate until triage has checked it: its spot turns gold while it is checked (legend: **under triage**) and teal once triage keeps it as a finding (legend: **finding**). A crash triage drops leaves the tree. Click a teal spot, or press **Enter** on it, to open its finding; a pink or gold spot opens nothing.
 - A **crossover** is drawn as a second, thinner limb from the donor's tip to a point on the child's limb, in a blend of both lineages' colours (legend: **crossover**). Only crossovers that found code are drawn, the 24 that found the most, and the hover names both parents. In 2D and in 3D.
 - **Dim** is an input the fuzzer no longer uses, or a lineage that has stopped finding code. A lineage that has just gone quiet stays drawn, dim and short, for about a minute, then fades out; the rest are only counted under the centre (`seed: 3,005 edges, 278 quiet lineages`). When every lineage has gone quiet, they are all drawn dimmed.
 - Motion says what is happening and nothing more: a new input grows out of its parent, the tree glides when it rearranges, the newest inputs are brighter for a few seconds, and the tips of lineages still finding code pulse slowly. A card where nothing changes does no work. With your system's **reduce motion** setting on, nothing moves.
-- Point at anything, or give the drawing keyboard focus and use the arrow keys, **Home**, **End** and **Escape**, and a small box beside the input says what it was (nothing on the page moves; **Escape** hides it): the edges it found, the run's coverage when it arrived, its lineage and generation, and the mutations behind it, such as `insert 2 bytes into t0` or `arith w45 +30`, each part on its own line. These details show only in that box; the numbers above the stage keep showing the campaign. Mutation labels name what was changed and how much, never any of the input's own bytes. The hover names the finding's outcome and each input's parent. A target fuzzed again in the same run (after a harness rebuild) starts a fresh tree, so the second campaign never shows the first one's inputs or findings, and a finding's hover reads its class, or plain *Finding*, never *undefined*. Two targets that share a name (two `POST` handlers) each get their own tree.
+- Point at anything, or give the drawing keyboard focus and use the arrow keys, **Home**, **End** and **Escape**, and a small box beside the input says what it was (nothing on the page moves; **Escape** hides it): the edges it found, the run's coverage when it arrived, its lineage and generation, and the mutations behind it, such as `insert 2 bytes into t0` or `arith w45 +30`, each part on its own line. These details show only in that box; the numbers above the stage keep showing the campaign. A crash's box says what was found and where: **Crash (candidate)** and the kind of crash, such as *Heap buffer overflow*, then the first line of its error, the function, file and source line, the input's size and after how many inputs it came, and where triage is with it (*Triage: waiting (starts when fuzzing this target ends)*, *Triage: checking*, or *Kept · High · click to open the finding*). Mutation labels name what was changed and how much, never any of the input's own bytes. The hover names the finding's outcome and each input's parent. A target fuzzed again in the same run (after a harness rebuild) starts a fresh tree, so the second campaign never shows the first one's inputs or findings, and a finding's hover reads its class, or plain *Finding*, never *undefined*. Two targets that share a name (two `POST` handlers) each get their own tree.
 
 A fork the hover calls **implied** is one whose parent input is no longer known, so the drawing shows that the branch divided there without naming which input did it.
 
@@ -775,6 +779,8 @@ Around the drawing:
 
 ![Pointing at an input: a box beside it with the edges it found, when it arrived, its lineage and the changes behind it (sample data)](docs/images/stage-hover.png)
 
+![Pointing at a crash: Crash (candidate): Heap buffer overflow, its error line, where it happened, the input size and Triage: waiting (sample data)](docs/images/crash-hover.png)
+
 **Building harnesses.** While the target on the stage has its harness built, the stage shows that one build as it happens, in 2D and in 3D, and the title names the target. Each file the build writes is a block in a stack, as thick as its lines; an edit reshapes its block. The target's code lights up beside the stack where the build reads and searches it, and a command pulses on the frame, or outside it in gold when it runs on your computer instead of in the build container. Each try of the harness sweeps the stack. A try that fails lights the block it points at, with **error** beside it, until the next edit fixes it. Once the harness is built, the stack folds into one point and the stage hands over to the target's tree when fuzzing starts. A page opened in the middle of a build plays what has happened so far quickly, then follows live. With **reduce motion** on, it shows a still picture of where the build stands. **Reset view** and the 3D controls work as on the tree.
 
 The **Build** list on the right shows each target once, with **N of M harnesses built** and its state: building, harness ready, or could not harness. A target whose harness is built again still counts once. Point at a target that could not be harnessed to see why.
@@ -788,6 +794,27 @@ Click a target in the **Build** list (or reach it with **Tab** and press **Enter
 ![The same build in 3D, with Reset view next to 2D | 3D (sample data)](docs/images/stage-build-3d.png)
 
 Before the first input arrives the drawing says **Waiting for the fuzzer**, and between runs **No campaign yet**.
+
+#### Triage
+
+When a target has finished fuzzing, EVE checks its crashes, and the run's steps show **Triage** as step 4 with the run's counts so far, for example **1 kept · 1 dropped · checking dtls1_process_heartbeat**. The counts stay on step 4 after triage ends.
+
+![Step 4 Triage: 1 kept, 1 dropped, checking dtls1_process_heartbeat (sample data)](docs/images/triage-step.png)
+
+Under the stage, the **Triage** strip has a card for each distinct bug in the target, named in plain words (*Heap-buffer-overflow READ*, *Memory blow-up*, *Hang*) with how many crashes it groups. Each card shows four checks:
+
+- **Replay**: whether the crash happens again in a fresh run.
+- **Same bug?**: whether its crashes are one bug.
+- **Reach**: whether input from outside reaches the code that crashed.
+- **Impact**: what the bug lets that input do.
+
+The card's chip reads **Checking** while triage works on it, then **Kept** with the severity or **Dropped**, and one plain sentence says why. A kept bug has **Open finding ›**, which opens its row in the findings list. Point at a card to light its crashes on the tree.
+
+![The Triage strip: one bug being checked on dtls1_process_heartbeat, and the finished triage of tls1_process_heartbeat with one bug kept as High and one dropped, each with its reason (sample data)](docs/images/triage-strip.png)
+
+A target's results stay in the strip for at least a minute after its triage ends, and the latest ones stay until you open another run. Older targets fold under **Earlier**, with their kept and dropped counts; click it to see their cards again. When triage stops before it has checked every bug, the strip says *Triage stopped before it finished: these crashes are listed for a manual check*.
+
+![A minute later: tls1_process_heartbeat folded under Earlier, 1 kept, 1 dropped (sample data)](docs/images/triage-earlier.png)
 
 #### What it is trying
 
