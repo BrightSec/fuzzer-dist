@@ -772,7 +772,7 @@ Reading it:
 - **Dim** is an input the fuzzer no longer uses, or a lineage that has stopped finding code: it keeps its colour, dimmer. A lineage that has just gone quiet stays drawn, dim and short, for about a minute, then fades out; the rest are only counted under the centre (`seed: 3,005 edges, 278 quiet lineages`). When every lineage has gone quiet, they are all drawn dimmed.
 - In **3D** the lineages grow out in every direction round the starting inputs, below them as well as above, and the view is framed to fill the stage.
 - Motion says what is happening and nothing more: a new input grows out of its parent, the tree glides when it rearranges, the newest inputs are brighter for a few seconds, and the tips of lineages still finding code pulse slowly. A card where nothing changes does no work. With your system's **reduce motion** setting on, nothing moves.
-- Point at anything, or give the drawing keyboard focus and use the arrow keys, **Home**, **End** and **Escape**, and a small box beside the input says what it was (nothing on the page moves; **Escape** hides it): the edges it found, the run's coverage when it arrived, its lineage and generation, and the mutations behind it, such as `insert 2 bytes into t0` or `arith w45 +30`, each part on its own line. These details show only in that box; the numbers above the stage keep showing the campaign. A crash's box says what was found and where: **Crash (candidate)** and the kind of crash, such as *Heap buffer overflow*, then the first line of its error, the function, file and source line, the input's size and after how many inputs it came, and where triage is with it (*Triage: waiting (starts when fuzzing this target ends)*, *Triage: checking*, or *Kept · High · click to open the finding*). Mutation labels name what was changed and how much, never any of the input's own bytes. The hover names the finding's outcome and each input's parent. A target fuzzed again in the same run (after a harness rebuild) starts a fresh tree, so the second campaign never shows the first one's inputs or findings, and a finding's hover reads its class, or plain *Finding*, never *undefined*. Two targets that share a name (two `POST` handlers) each get their own tree.
+- Point at anything, or give the drawing keyboard focus and use the arrow keys, **Home**, **End** and **Escape**, and a small box beside the input says what it was (nothing on the page moves; **Escape** hides it): the edges it found, the run's coverage when it arrived, its lineage and generation, and the mutations behind it, such as `insert 2 bytes into t0` or `arith w45 +30`, each part on its own line. On a function with several arguments, each change names the argument it touched, such as `window: rewrite number in dims`, and an argument taken whole from another input reads `window taken whole from input 1034 (lineage 1)`. These details show only in that box; the numbers above the stage keep showing the campaign. A crash's box says what was found and where: **Crash (candidate)** and the kind of crash, such as *Heap buffer overflow*, then the first line of its error, the function, file and source line, the input's size and after how many inputs it came, and where triage is with it (*Triage: waiting (starts when fuzzing this target ends)*, *Triage: checking*, or *Kept · High · click to open the finding*). Mutation labels name what was changed and how much, never any of the input's own bytes. The hover names the finding's outcome and each input's parent. A target fuzzed again in the same run (after a harness rebuild) starts a fresh tree, so the second campaign never shows the first one's inputs or findings, and a finding's hover reads its class, or plain *Finding*, never *undefined*. Two targets that share a name (two `POST` handlers) each get their own tree.
 
 A fork the hover calls **implied** is one whose parent input is no longer known, so the drawing shows that the branch divided there without naming which input did it.
 
@@ -791,6 +791,8 @@ Around the drawing:
 ![The stage of a run in progress: the tree with a line per code edge, the numbers on both sides, Trying now and the legend under it (sample data)](docs/images/stage.png)
 
 ![Pointing at an input: a box beside it with the edges it found, when it arrived, its lineage and the changes behind it (sample data)](docs/images/stage-hover.png)
+
+![Pointing at an input of a function with several arguments: the box reads window taken whole from input 1034 (sample data)](docs/images/stage-hover-argument.png)
 
 ![Pointing at a crash: Crash (candidate): Heap buffer overflow, its error line, where it happened, the input size and Triage: waiting (sample data)](docs/images/crash-hover.png)
 
@@ -987,7 +989,7 @@ A finding carried over from an earlier run is marked **↩ run bfb068** next to 
 | Panel | What it says |
 | --- | --- |
 | **1 Entry** | The entry point, such as an HTTP route. |
-| **2 Input** | The exact input the fuzzer sent. |
+| **2 Input** | The exact input the fuzzer sent. When the function takes several arguments, the call the target received instead, one argument per line. |
 | **3 Target** | The function that received it, and the file and line. |
 | **4 Fault** | The fault: a sanitizer error with the frame where it happened, the expected and actual values, or for a hang the input and the limit it kept the app busy past. |
 | **5 Impact** | What an attacker gains, in one sentence. |
@@ -1009,6 +1011,10 @@ On a narrow screen (below 480 px) **Entry**, **Impact** and **Proof** fold to on
 
 <img src="docs/images/finding-narrow.png" alt="The same Summary on a phone-width screen: the story stacked above the panels, with three panels folded (sample data)" width="360">
 
+**A function with several arguments.** When the target function takes more than one argument, the **Input** panel shows the call the target received, one argument per line, under a line such as *3 arguments, 2 changed from the seed*. The values that are no longer the ones the run started from are highlighted, so you can see at a glance which arguments had to change to reach the fault. A finding with one argument reads exactly as before: its size and the first bytes of the input.
+
+![The Input panel of a finding with three arguments: 3 arguments, 2 changed from the seed, above the call the target received with the changed values highlighted (sample data)](docs/images/finding-arguments.png)
+
 **A fix that could not be saved.** With **Fix findings** on, when EVE checked a fix but could not commit it to the repository, the finding stays open and shows one **Note** under the Summary that says so in plain words, such as *EVE could not save the fix to the repository, so this finding stays open. Check that EVE can write to the repository.* A later round that tries again replaces the note, so there is never more than one.
 
 ![An open finding with the note that EVE could not save its fix to the repository (sample data)](docs/images/finding-fix-note.png)
@@ -1017,11 +1023,17 @@ Below the Summary come any edits and attachments from the Lab, the details (Impa
 
 ![The attack path: from the function's entry through each discovery to the fault, with the fault step ringed](docs/images/attack-path.png)
 
-The attack path is how the fuzzer reached the input that broke the code. It starts at the function's entry with its seed. Each rise is a discovery that reached new code, labelled with the mutation that did it. A flat stretch marked **stuck** is the search trying without getting further. A thin curve ending in ✕ is a dead end. The last point is the fault. Click a Summary panel to light up its steps on the path, or click a step to light up its panel. **Show steps** lists every step as text.
+The attack path is how the fuzzer reached the input that broke the code. It starts at the function's entry with its seed. Each rise is a discovery that reached new code, labelled with the mutation that did it. A flat stretch marked **stuck** is the search trying without getting further. A thin curve ending in ✕ is a dead end. The last point is the fault. Click a Summary panel to light up its steps on the path, or click a step to light up its panel. **Show steps** lists every step as text. When the function takes several arguments, each step names the argument it changed, on the path and in **Show steps**, such as `rows: rewrite number` or `scale: taken whole from another input`.
+
+![The attack path of a finding with three arguments: each step names the argument it changed, from rows: rewrite number to the crash (sample data)](docs/images/attack-path-arguments.png)
 
 After the attack path come the **Assessment**, **Reachable from**, **Attacker controls**, **Exploitability**, **Reproduce** (the exact input as a copy-paste command), the payload bytes and the harness output.
 
 These sections say what EVE showed, not what it didn't: a section with nothing shown is left out. What someone needs before they can send the input, such as being signed in, a role or a setting, is in **Reachable from** next to the route, or in **Attacker controls**. The report's Markdown, Copy, Download and Print use the same words as the page.
+
+**Input, argument by argument.** Where a one-argument finding has its payload bytes, a finding on a function with several arguments has an **Input** section with one row per argument: its number and name, the value the target received, whether it changed from the seed or stayed the same, its size in bytes, and, when it changed, the seed value it grew from.
+
+![The Input section of a finding with three arguments: a row per argument with its value, whether it changed, its size and its seed (sample data)](docs/images/finding-arguments-input.png)
 
 **Reproducer file.** A finding that came with input bytes names the file that reproduces it, as a path inside the run's own report directory. The file holds exactly the bytes the fuzzer fed the target, so it can be replayed without decoding anything out of the report. A finding whose payload cannot be named that way, because the run kept no report directory, shows no path; it never shows a path on the host outside the report.
 
