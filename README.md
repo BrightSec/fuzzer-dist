@@ -113,6 +113,7 @@ EVE and the agent open outbound HTTPS connections to the hosts below. Port 443 u
 | PyPI | `pypi.org`, `files.pythonhosted.org` |
 | Go | `proxy.golang.org`, `sum.golang.org`, `go.dev`, `dl.google.com`, `storage.googleapis.com` |
 | Rust | `crates.io`, `index.crates.io`, `static.crates.io`, `static.rust-lang.org`, `sh.rustup.rs` |
+| Zig | `ziglang.org` |
 | RubyGems | `rubygems.org`, `index.rubygems.org` |
 | NuGet (.NET) | `api.nuget.org`, `www.microsoft.com`, `ocsp.digicert.com`, `crl3.digicert.com`, `crl4.digicert.com`, `ts-ocsp.ws.symantec.com`, `ts-crl.ws.symantec.com`, `s.symcd.com`, `s.symcb.com` |
 | Composer (PHP) | `repo.packagist.org`, `packagist.org`, `getcomposer.org` |
@@ -651,7 +652,7 @@ In a Python project, functions that run a database query, connect to a host or o
 
 ![The Functions list of a run: a language tag and file per function, with inputs tried, edges and findings (sample data)](docs/images/functions-list.png)
 
-- **Functions (N)** lists every function EVE picked, in the order it fuzzes them: up to 10,000. Functions left out as client-only code are not listed. A small tag before each name gives its language (C++, C, Python, Java, Kotlin, Go, JS/TS, Rust, PHP, Ruby, C# or Crystal), as the agent reports it or, failing that, from the file's extension. A `.h` file or an unknown extension gets no tag. Each row's source file fills in as soon as the functions are identified, before any harness is built. For an archive of several services, the path starts with the service's folder, shown brighter.
+- **Functions (N)** lists every function EVE picked, in the order it fuzzes them: up to 10,000. Functions left out as client-only code are not listed. A small tag before each name gives its language (C++, C, Python, Java, Kotlin, Go, JS/TS, Rust, Zig, PHP, Ruby, C# or Crystal), as the agent reports it or, failing that, from the file's extension. A `.h` file or an unknown extension gets no tag. Each row's source file fills in as soon as the functions are identified, before any harness is built. For an archive of several services, the path starts with the service's folder, shown brighter.
 
   Every target is its own row, also when several share a name, such as the `POST` handlers of a Next.js app: each `POST` row has its own file, state, faults, budget and coverage line.
 
@@ -757,12 +758,12 @@ Once the run has finished, each function has **Fuzz in a new run** instead. It s
 
 The stage of the run you opened draws the tree of inputs the search has grown for the function it is fuzzing now, in 2D or 3D.
 
-The starting inputs are the bright point at the centre, with the coverage they already had. Each tendril grows out from it in its own direction: every new input sits one step further out than the input it came from, so a shallow search stays a small tree near the centre. There is no time axis. Where a dot sits says what it came from, not when it arrived.
+The starting inputs are the bright point at the centre. Each tendril grows out from it in its own direction: every new input sits one step further out than the input it came from, so a shallow search stays a small tree near the centre. There is no time axis. Where a dot sits says what it came from, not when it arrived.
 
 Reading it:
 
 - A **tendril** is one lineage of inputs, in its own neon colour. Each lineage has a colour, shifting a little as it grows outward, and keeps a dimmer shade of it once it goes quiet.
-- **Fine lines** are code: each one is one code edge reached (legend: **one line per code edge**). The spray round the centre is the coverage the starting inputs already had, and the lines off an input are the new edges it found. Where a line points means nothing; how many there are is the count. A dense spray fades so the tree stays readable through it.
+- **Fine lines** are code: each one is a new code edge an input found (legend: **one line per new code edge**), drawn on the input that found it. Nothing is drawn round the centre for the coverage the starting inputs already had; that count stays in the line under the centre. Where a line points means nothing; how many there are is the count.
 - **Short faint stubs** on an input are tries the fuzzer sampled from it in the last two minutes, coloured by the kind of change (legend: **sampled tries, last 2 min**).
 - Branches never cross, and a chain of single children is one smooth limb with its dots on it. The tree is scaled to fill the card.
 - A limb glows brighter and a little thicker the more code everything above it has found, relative to this run's biggest lineage.
@@ -788,7 +789,7 @@ Around the drawing:
 
 <img src="docs/images/stage-narrow.png" alt="The stage on a phone-width screen: the drawing, then the numbers, Last 60 s and Trying now (sample data)" width="360">
 
-![The stage of a run in progress: the tree with a line per code edge, the numbers on both sides, Trying now and the legend under it (sample data)](docs/images/stage.png)
+![The stage of a run in progress: the tree with a line per new code edge, the numbers on both sides, Trying now and the legend under it (sample data)](docs/images/stage.png)
 
 ![Pointing at an input: a box beside it with the edges it found, when it arrived, its lineage and the changes behind it (sample data)](docs/images/stage-hover.png)
 
@@ -928,7 +929,9 @@ Click a run to open it with its findings:
 
 Each finding shows its severity in its own colour (**Critical**, **High**, **Medium**, **Low**), a name that says what it is and where (`Path traversal in FileService.getFile`, `Forged token accepted in AuthService.validateToken`, `Input changes the SQL query in TestimonialsService.count`), and the source file. The name is the same everywhere EVE shows the finding: the run's list, the Dashboard's headline findings, History, the report, the Lab and the dialogs. **Findings by type** on the Dashboard uses plain names as well, such as *SSRF*, *Path traversal*, *OS command injection* and *Hang (denial of service)*.
 
-An input that makes your app hang or use far too much memory or CPU is a denial of service: EVE sent that input and the app froze or swelled. Its name says so, with the input's size: `App hangs on an 11-byte input in parse_line_number`, `App uses 159 MiB on a 3,576-byte input in decode`, `App uses 3.7 s of CPU on a 282-byte input in FromBytes`. Its **Outcome** reads **Hang (denial of service)**, **Memory blow-up (denial of service)** or **CPU blow-up (denial of service)**, and **Process impact** says what that does to your service, such as *The worker stays busy and doesn't serve other requests while it runs.* Security findings come first. The **findings** number in the run's stats row has the same counts by severity under it, as **C**, **H**, **M** and **L**.
+EVE also shows whether a bug is in your code or in a library your code calls. A finding in a dependency carries a violet **3rd party · *package* *version*** pill before its name, for example **3rd party · libxml2 2.9.14**, in the run's list, on the finding, in the report and in the Dashboard's headline findings. A bug in the language's own runtime or standard library is shown as your code, because the change belongs there. An error a library raises on bad input is not a finding, unless it takes your service down.
+
+An input that makes your app hang or use far too much memory or CPU is a denial of service: EVE sent that input and the app froze or swelled. Its name says so, with the input's size: `App hangs on an 11-byte input in parse_line_number`, `App uses 3.7 s of CPU on a 282-byte input in FromBytes`. A memory finding leads with what the input asks your app to allocate, and how far that goes when one value in the input is made bigger: `A 48-byte input asks for 1 GiB in vm_sph_neighbor_fill (up to 8 GiB)`. Where that was not measured, the name gives the memory the app used instead, as `App uses 159 MiB on a 3,576-byte input in decode`. Its **Outcome** reads **Hang (denial of service)**, **Memory blow-up (denial of service)** or **CPU blow-up (denial of service)**, and **Process impact** says what that does to your service, such as *The worker stays busy and doesn't serve other requests while it runs.* Security findings come first. The **findings** number in the run's stats row has the same counts by severity under it, as **C**, **H**, **M** and **L**.
 
 ![The run's stats row: 4 findings, with C 1, H 1, M 1 and L 1 under the number (sample data)](docs/images/run-stats-severity.png)
 
@@ -941,13 +944,13 @@ Such a finding also shows, beside its name, the file and line of that first fram
 - **Robustness**: real bugs EVE found that are not security issues, for example no trust boundary is crossed, the code is not reachable from untrusted input, or its caller recovers. The finding says why. A finding that is reachable only through an admin or privileged permission for that exact configuration is listed here too, with the reason "requires <permission> (<what it grants>)". Plain sign-in findings, ordinary view permissions and role escalation stay security findings. An outbound request fault in code that runs only in the browser is listed here too, with the note *not SSRF: the target runs in the browser*, because a browser request leaves the user's machine, not the server. **Move to Robustness…** puts a finding there by hand.
 - False positives and harness defects (faults in the test harness EVE built, not in your code) are not shown in any list, count or report. They stay in the run's files and logs (**⋯ → Download logs**), so Bright support can still look at them.
 
-The report (**⋯ → Open report**) has filters for **All**, **Open**, **Fixed** and **Robustness**. A finding with a status EVE doesn't know yet (from a newer the agent) is counted and filtered as open, here and on the Dashboard, so none go missing. It can be copied, downloaded as Markdown, or printed. A run stopped from the workspace shows the step it was on as stopped (⏹, `stopped` in `report.json`), with the line *Stopped (SIGTERM) before this step finished*, instead of leaving it as still working. A finished report has a **Time** line that says where the run's time went, for example `**Time:** 1h 5m wall: 30m model inference, 10m docker builds, 20m fuzzing, 5m other.` (`timeBreakdown` in `report.json`). These activities can run side by side; when they did, the line adds *Activities overlap, so the parts add up to more than the wall time.* While the run goes, the same figures reach EVE as `time_breakdown` events.
+The report (**⋯ → Open report**) has filters for **All**, **Open**, **Fixed** and **Robustness**, and **3rd party** with its count when the run has findings in a dependency. A finding with a status EVE doesn't know yet (from a newer the agent) is counted and filtered as open, here and on the Dashboard, so none go missing. It can be copied, downloaded as Markdown, or printed. A run stopped from the workspace shows the step it was on as stopped (⏹, `stopped` in `report.json`), with the line *Stopped (SIGTERM) before this step finished*, instead of leaving it as still working. A finished report has a **Time** line that says where the run's time went, for example `**Time:** 1h 5m wall: 30m model inference, 10m docker builds, 20m fuzzing, 5m other.` (`timeBreakdown` in `report.json`). These activities can run side by side; when they did, the line adds *Activities overlap, so the parts add up to more than the wall time.* While the run goes, the same figures reach EVE as `time_breakdown` events.
 
 ### Read a finding
 
-Click a finding to open it. At the top, **Open in Lab**, **Move to Robustness…** and **Delete**. Then the **Summary**: a short story of what the input did inside your code, then the attack in six panels.
+Click a finding to open it. At the top, **Open in Lab**, **Move to Robustness…** and **Delete**. Then the **Summary**: a short story of what the input did inside your code, then the attack in six panels. A finding in a dependency starts its Summary with one line that names the library and the place in your code that calls it, for example *In dependency libxml2 2.9.14, reached from xml_import (src/import.c:88)*.
 
-![A finding's Summary: the story of an input that changes an SQL query, above the six panels (sample data)](docs/images/finding.png)
+![A finding's Summary: the 3rd party pill in the header and the line naming the dependency it is in, above the six panels (sample data)](docs/images/finding.png)
 
 **The story.** When the finding opens, the story plays once, for a few seconds, from the entry to the fault, and ends on a still picture. It draws what EVE measured, for the kind of bug it is:
 
@@ -957,7 +960,8 @@ Click a finding to open it. At the top, **Open in Lab**, **Move to Robustness…
 | SQL injection | The input as it should stay (one string value) and as it was read: the byte that closed the value and the SQL it added |
 | Value outside an allowed range | A number line with the allowed range and where the input's value landed, such as *quantity = -5 is outside the allowed range 1 to 100* |
 | Hang | The time limit and how long one input kept the app busy past it, such as *An 11-byte input kept the worker busy past the 5,000 ms limit* |
-| Memory or CPU blow-up | How much one input grew memory over what it used before, or how much CPU time it used, such as *A 3,576-byte input grew memory by 159 MiB* |
+| Memory blow-up | What one input asks your app to allocate and how far that goes when one value in it is made bigger, such as *A 48-byte input asks for 1 GiB in one allocation. Scaling one value in it raises that to 8 GiB, growing linearly with that value.* |
+| CPU blow-up | How much CPU time one input used |
 | Forged token | The path a forged token should take (denied) next to the one it took (accepted) |
 | Outbound call | The function and the host, file or program it reached outside the app, such as a connection to `169.254.169.254:80` |
 
