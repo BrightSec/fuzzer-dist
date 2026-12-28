@@ -900,6 +900,10 @@ The **2D | 3D** switch next to the title shows both drawings in 3D.
 
 ![The stage in full screen, in 2D (sample data)](docs/images/stage-full-screen.png)
 
+**Seed structure**, the button after **Full screen**, opens a panel with the seeds the function on the stage started from. Pick a seed and an argument to see its type, its parts as a tree, its size and its bytes in **Hex** or **Text**. Pick another function of the run at the top. **Escape** or **×** closes it.
+
+![The Seed structure panel: a seed's arguments, its tree and its bytes (sample data)](docs/images/seed-structure.png)
+
 The data comes from the fuzzer itself, inside the run's container: it serves its own live view, EVE reads it over this machine's loopback with a token made fresh for that container, and nothing is published to the network. EVE checks the browser's own **Origin** on requests that change something, so a page on another site cannot act as you; a script or a tool that sends no browser origin is not a page and passes with the token alone. With **Remote access** on, your browser reaches it only through EVE, behind EVE's own token.
 
 When that stream is not available, for example with an agent too old to publish it or a view that could not start, the drawing says **Live view unavailable** and shows what the run log already reports: the code edges reached and the inputs tried so far, without the tree. Everything else on the card keeps working.
