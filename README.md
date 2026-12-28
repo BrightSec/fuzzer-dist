@@ -790,6 +790,9 @@ Around the drawing:
 - **Inputs tried** is how many inputs the fuzzer has run through this function, out of its limit (`512,479 of 5,000,000 inputs tried`). It is not AI token use; the box's tooltip says the same.
 - **Last 60 s** draws the exec/s, CPU and memory lines as the container reports them. Each sample sits at the time the fuzzer took it and holds until the next one, so a slow target draws steps, not drops. When no sample has come for more than three of its usual intervals, the line ends in a faint dashed tail and the numbers dim: they are still the last real reading. A slow target still gets a reading every second.
 - **Blocked hosts** lists the hosts the current target tried to reach and the network policy refused, as `host:port` with the number of attempts, most first (probe and fuzz together). It shows the top 5 and "+N more hosts" for the rest. It is for information only: nothing in it can be allowed, and every host stays blocked. It is hidden when the target has tried no blocked host and in the discovery view. A host can take up to 30 s to show after its first refusal.
+- **Candidates**, under **Last 60 s**, lists the crashes found so far in the function on the stage, by kind and count (`3× Heap buffer overflow`), in the legend's colours: pink for a crash, gold while it is under triage, teal once it is a finding. Click a teal row to open its finding. A crash triage drops leaves the list, and with no crashes the box is not shown. In full screen it sits in the stage's lower-right corner.
+
+  ![Candidates under Last 60 s: a finding, a crash under triage and a crash (sample data)](docs/images/run-stage.png)
 - On a phone-width screen the parts stack: the drawing first, then the numbers, **Last 60 s** and **Trying now**.
 
 <img src="docs/images/stage-narrow.png" alt="The stage on a phone-width screen: the drawing, then the numbers, Last 60 s and Trying now (sample data)" width="360">
