@@ -394,7 +394,7 @@ To run repositories from a self-hosted GitLab, GitHub Enterprise or Gitea server
 2. Under **Allowed git hosts**, type the server's name (`git.example.com`, or `git.example.com:8443` for another port), press **Add**, then **Save settings**.
 3. Open **Repos**, press **+ Add repo** and paste a repository link from that server. EVE checks access with the token and adds the repo.
 
-If a server is not on the list, EVE says **The repository token isn't sent to `<server>`. To use it there, an admin adds `<server>` under Allowed git hosts in Settings › Runs.** on Add repo, on the repo's Monitor tab and on a run that could not download the repository.
+If a server is not on the list, EVE says **The repository token isn't sent to `<server>`. To use it there, an admin adds `<server>` under Allowed git hosts in Settings › Runs.** on Add repo and on a run that could not download the repository.
 
 ![Settings → Runs: the Scan time limit row set to 480 min (sample data)](docs/images/settings-scan-time-limit.png)
 
