@@ -132,7 +132,7 @@ Anything else a build calls is refused and logged as `[Egress] blocked <host>:<p
 | Setting | Host | Who connects |
 |---|---|---|
 | `INFERENCE_URL` (and `LAB_INFERENCE_URL` for the Lab agent) | Your model endpoint. Default `api.openai.com`. Anthropic: `api.anthropic.com`. Azure OpenAI: `<resource>.openai.azure.com` or `<resource>.services.ai.azure.com`. Bedrock: `bedrock-runtime.<region>.amazonaws.com` or `bedrock-mantle.<region>.api.aws`, plus `bedrock.<region>.amazonaws.com` for the model list, and AWS credential hosts such as `sts.<region>.amazonaws.com` if your credentials need them. Ollama or other: your host. Required for runs | The agent; EVE (co-triage, Lab agent, model check) |
-| `REPOSITORY_URL`, `REPO_ACCESS_TOKEN` | Your repository host for repository runs: `github.com` and `api.github.com`, `gitlab.com`, `bitbucket.org` and `api.bitbucket.org`, `dev.azure.com`, or your self-hosted server (the token goes only to the hosts in `REPO_TOKEN_HOSTS`; see [Runs](#runs)) | The agent and EVE (git clone, pull requests, commit statuses) |
+| `REPOSITORY_URL`, `REPO_ACCESS_TOKEN` | Your repository host for repository runs: `github.com` and `api.github.com`, `gitlab.com`, `bitbucket.org` and `api.bitbucket.org`, `dev.azure.com`, or your self-hosted server (the token goes only to the hosts in **Allowed git hosts**; see [Runs](#runs)) | The agent and EVE (git clone, pull requests, commit statuses) |
 | `PIP_INDEX_URL`, `NPM_CONFIG_REGISTRY`, `GOPROXY`, `MAVEN_MIRROR_URL`, `CARGO_MIRROR_URL`, `RUBYGEMS_MIRROR_URL`, `NUGET_MIRROR_URL`, `DEBIAN_MIRROR_URL`, `UBUNTU_MIRROR_URL`, `ALPINE_MIRROR_URL`, `BRIGHT_REGISTRY_MIRRORS` | Your package and image mirrors, if you set them | image builds, Lab rebuild, EVE Settings check |
 | Base image of each target | The registry of the image the harness picks for your project (Docker Hub by default, `mcr.microsoft.com` for .NET). `BRIGHT_REGISTRY_MIRRORS` sends every pull to your mirror. With `BRIGHT_AIR_GAPPED=1` an image from a registry without a mirror is refused | Docker on the host |
 | Lab container | Whatever you or the Lab agent fetch from its shell; only your proxy settings apply | Lab container |
@@ -364,9 +364,9 @@ Tokens are never shown on the page again: a saved token reads **(set)**. To chan
 | Setting | What it does |
 | --- | --- |
 | **Fix findings**, **Default reasoning effort**, **Default guidance** | What the New run dialog starts with. You can change each one per run. A repo can set its own **Fix findings** (see [Repos](#repos)). |
-| `REPO_ACCESS_TOKEN` | Optional. Turns on runs from a repository link. A token for that host with read and write access to code and pull requests: a GitHub token, a GitLab access token (`api` and `write_repository`), an Azure DevOps PAT (Code and Pull Request Threads, read and write), or a Bitbucket access token or `username:app-password`. When the host rejects the token (HTTP 401 or 403) for a public repository, the run goes on without it and the Live log warns: `Warning: REPO_ACCESS_TOKEN was rejected for acme/shop (HTTP 401). The repository is public, so the run goes on without the token: no branch is pushed and no pull request is opened.` For a private repository the run stops. The token goes only to `github.com`, `gitlab.com`, `dev.azure.com`, `bitbucket.org` and the hosts in `REPO_TOKEN_HOSTS`. With a token set, Add repo refuses a link to any other host with `<host> isn't a known host for <platform>. The repository token isn't sent to it.` (`<platform>` is the one detected or set, else GitHub, GitLab, Azure DevOps or Bitbucket). Without a token, such a link is cloned with no credential. |
-| `REPO_TOKEN_HOSTS` | Optional. Your self-hosted git servers that get `REPO_ACCESS_TOKEN`, as host names separated by commas or spaces, for example `git.example.com`. Not a field on this page: add it to `~/.bright-workspace/.env` while EVE is stopped, then start it. One entry that is not a plain host name makes EVE ignore the whole list. |
-| `BRIGHT_SCM_PLATFORM` | Optional. `github`, `gitlab`, `azure-devops` or `bitbucket`, for a self-hosted server whose name does not show which it is. When you set a repository token, the server must also be in `REPO_TOKEN_HOSTS`. |
+| `REPO_ACCESS_TOKEN` | Optional. Turns on runs from a repository link. A token for that host with read and write access to code and pull requests: a GitHub token, a GitLab access token (`api` and `write_repository`), an Azure DevOps PAT (Code and Pull Request Threads, read and write), or a Bitbucket access token or `username:app-password`. When the host rejects the token (HTTP 401 or 403) for a public repository, the run goes on without it and the Live log warns: `Warning: REPO_ACCESS_TOKEN was rejected for acme/shop (HTTP 401). The repository is public, so the run goes on without the token: no branch is pushed and no pull request is opened.` For a private repository the run stops. The token goes only to `github.com`, `gitlab.com`, `dev.azure.com` and `bitbucket.org` on the standard HTTPS port, and to the servers in **Allowed git hosts**. A link to any other server is read and cloned with no credential, so a public repository there still works. |
+| **Allowed git hosts** (`REPO_TOKEN_HOSTS`) | Optional. Your own git servers (GitLab, GitHub Enterprise, Gitea) that get the repository token. Type the server's name, for example `git.example.com`, and press **Add**; a server on another port than 443 is `git.example.com:8443`. You can also paste a repository link: EVE keeps its server. **Edit** changes an entry, **Remove** takes it off the list, and **Save settings** saves the list. The token goes to exactly the name and port you entered, so `git.example.com` does not cover `ci.git.example.com` or port 8443. A name with non-ASCII letters is saved in its `xn--` form; use that form in repository links too. Only add servers you trust. See [Use your own git server](#use-your-own-git-server). |
+| `BRIGHT_SCM_PLATFORM` | Optional. `github`, `gitlab`, `azure-devops` or `bitbucket`, for a self-hosted server whose name does not show which it is; it lets EVE write to that server's pull requests. Runs and Add repo work without it. When you set a repository token, the server must also be in **Allowed git hosts**. |
 | **Scan time limit** (`BRIGHT_SCAN_TIME_LIMIT_MINUTES`) | Whole minutes from the start of a run. Empty is **Off**, the default: no clock ends a run, which ends when every function has finished fuzzing, or at the token limit. A number stops the run that many minutes after it starts: no new function or fix starts, the function being fuzzed stops and is triaged, and a fix already running finishes. The card then says where it stopped, and the log says, for example, `[Fuzz] Stopped at the scan time limit (480 min): 17 target(s) not attempted`. Either way, a function whose harness makes no executions for 5 minutes fails as a broken harness, is rebuilt once, and the run goes on with the rest: `[Fuzz] <target>: failed, the harness made no executions for 5 min (stopped at 0 of 500,000 executions)`. When that harness was refused calls to a fixed external host, the function fails with the egress reason instead, `harness called out to <host>:<port> (<N> blocked)`, and is rebuilt with that host stubbed (see [Network egress during fuzzing](#network-egress-during-fuzzing)). A function is never stopped for flat coverage or a slow rate unless you turn on one of the two **Skip a target when…** settings below. A run can set its own in the New run dialog. It replaces `BRIGHT_CI_TIMEOUT_MINUTES` and the other time limits on fuzzing: a value set there in an older EVE is carried over once. |
 | **Skip a target when no new code edge for** … **minutes** | Off by default. Tick it and enter whole minutes (1 to 10,080): EVE then skips a target itself when it has found no new code edge for that long, instead of asking with a card. The run log says why, for example `Skipped parse_order_lines (src/orders/parse.go): no new code edge for 45 minutes (your setting)`. The skipped target's findings so far are still triaged. Applies to running runs too, from the next check (about every 30 seconds). |
 | **Skip a target when its speed stays under** … **inputs/s** | Off by default. Tick it and enter whole inputs per second (1 to 1,000,000): EVE skips a target whose last 3 speed reports (about 90 seconds) were all under that speed, and the run log says `Skipped ShipmentRates.quote (src/shipping/rates.go): speed stayed under 200 inputs/s (your setting)`. With either setting on, EVE shows no card of that kind. A target you **Dismiss**ed on its card is never auto-skipped for that reason. |
@@ -383,6 +383,18 @@ Tokens are never shown on the page again: a saved token reads **(set)**. To chan
 | `BRIGHT_DEBUG` | Leave as it is unless Bright support asks. |
 
 ![Settings → Runs: FUZZER_DOCKER_CACHE_CAP at its default, 20gb](docs/images/settings-runs.png)
+
+![Settings → Runs → Allowed git hosts with three servers (example names)](docs/images/settings-git-hosts.png)
+
+#### Use your own git server
+
+To run repositories from a self-hosted GitLab, GitHub Enterprise or Gitea server:
+
+1. Open **Settings › Runs** and paste a token from that server in `REPO_ACCESS_TOKEN` (read and write access to code and pull requests).
+2. Under **Allowed git hosts**, type the server's name (`git.example.com`, or `git.example.com:8443` for another port), press **Add**, then **Save settings**.
+3. Open **Repos**, press **+ Add repo** and paste a repository link from that server. EVE checks access with the token and adds the repo.
+
+If a server is not on the list, EVE says **The repository token isn't sent to `<server>`. To use it there, an admin adds `<server>` under Allowed git hosts in Settings › Runs.** on Add repo, on the repo's Monitor tab and on a run that could not download the repository.
 
 ![Settings → Runs: the Scan time limit row set to 480 min (sample data)](docs/images/settings-scan-time-limit.png)
 
@@ -573,7 +585,7 @@ A **repo** keeps one codebase's targets, settings and history across runs. Open 
 
 **+ Add repo** on the Repos page takes three steps: **Link**, **Access** and **Watch**.
 
-1. **Link.** Paste the repository's link, HTTPS or SSH (`https://github.com/owner/repo` or `git@github.com:owner/repo.git`), and press **Check access**. GitHub, GitLab, Azure DevOps and Bitbucket links work.
+1. **Link.** Paste the repository's link, HTTPS or SSH (`https://github.com/owner/repo` or `git@github.com:owner/repo.git`), and press **Check access**. GitHub, GitLab, Azure DevOps and Bitbucket links work, and links to your own git server once it is in **Allowed git hosts** (see [Use your own git server](#use-your-own-git-server)).
 
    ![Add repo, step 1: the repository link (public BrokenCrystals repository)](docs/images/add-repo-link.png)
 
@@ -587,6 +599,9 @@ A **repo** keeps one codebase's targets, settings and history across runs. Open 
    - **The token can't read this repository (403).** The host knows the token, but it has no access to this repository.
    - **Not found, or the token can't see this repository.** The link is wrong, or the repository is private and the token's account can't open it.
    - **A token is needed for this repository.** The repository is not public and Settings has no repository token.
+   - **The repository token isn't sent to `<server>`.** A token is set, but the server is not in **Allowed git hosts**. **Open Allowed git hosts** takes you there.
+
+   ![Add repo: the repository token isn't sent to this server (example link)](docs/images/add-repo-token-host.png)
 
    ![Add repo: the token can't read this repository (403) (example link)](docs/images/add-repo-refused.png)
 
