@@ -549,8 +549,8 @@ Each card reads:
 - **Watches** — the branches, as chips, and whether pull requests are watched too.
 - **When it finds issues** — **Fixes them and opens a PR**, **Comments with the findings**, or **Keeps them in EVE** for a repo that watches a branch only and comments rather than fixes, since a branch push has no pull request to comment on.
 - **Last scan** — when it ran, what it scanned, what it found and what EVE posted, for example *Yesterday · PR #109 · 2 issues · pushed 2 fixes to the PR*, or *22 Dec · main · no issues · paused since 23 Dec*.
-- **Now**, while a scan is running: one line per scan with its branch or pull request, the commit, how many targets are done of the total, how long it has been going, and **Open run**. **Follow-up scan waiting** means newer pushes arrived while this scan was running; they are scanned together once it ends, so one busy branch never queues a scan per commit.
-- **Opened by EVE** — the pull requests EVE opened for this repo, each marked **open** or **merged**.
+- **Now**, while a scan is running: one line per scan with its branch or pull request, the commit, how many targets are done of the total, how long it has been going, and **Open run**. **Follow-up scan waiting** says how many newer pushes arrived while this scan was running; they are scanned together once it ends, so one busy branch never queues a scan per commit.
+- **Opened by EVE** — the pull requests EVE opened for this repo, each marked **open**, **merged** or **closed**. EVE checks them again each time it checks the repo, so a merge shows up within about 10 minutes.
 
 **Problems** show in the card in plain words, with the button that clears them:
 
@@ -583,7 +583,7 @@ With nothing added yet, the page says **No repos yet. Add a repo and EVE scans e
 
 A repo's page has four tabs: **Activity**, **Runs**, **Saved discovery** and **Settings**.
 
-**Activity** opens first. At the top it repeats what the repo watches, what it does when it finds issues and its status, with **Pause watching**, **Edit watch** and **Scan &lt;branch&gt; now** beside them. **Now** lists the scans running at this moment, each with **Open run** and **Stop**, and a waiting follow-up scan with **Cancel**. **Scans** below keeps every scan the repo has run: **When**, **What** (the branch or pull request and its commit), **Result** (the issues found, or *Scanning*, or *Stopped for a newer push*) and **EVE did** (*Pushed 2 fixes to PR #109*, *Opened PR #105 with the fixes*, *Nothing to post*). **Run** on a row scans that branch or pull request again.
+**Activity** opens first. At the top it repeats what the repo watches, what it does when it finds issues and its status, with **Pause watching**, **Edit watch** and **Scan &lt;branch&gt; now** beside them. **Now** lists the scans running at this moment, each with **Open run** and **Stop**, and a waiting follow-up scan with **Cancel**. **Scans** below keeps every scan the repo has run: **When**, **What** (the branch or pull request, its commit and the pull request's title), **Result** (the issues found, or *Scanning*, or *Stopped for a newer push*) and **EVE did** (*Pushed 2 fixes to PR #109*, *Opened PR #105 with the fixes*, *Nothing to post*). **Run** on a row opens that scan's run.
 
 ![A repo's Activity tab: what it watches, two scans running with a follow-up waiting, and the table of past scans (public BrokenCrystals repository)](docs/images/repo-activity.png)
 
