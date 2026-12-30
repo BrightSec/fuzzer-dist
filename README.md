@@ -589,7 +589,7 @@ A repo's page has four tabs: **Activity**, **Runs**, **Saved discovery** and **S
 
 **Runs** lists the repo's runs, in progress and finished, and opens any of them.
 
-**Saved discovery** shows the target list of each snapshot, per service, and which services a new run will reuse rather than search again. Only a full run saves a list: no focus, no service cap, no skipped search, not a pull-request scan.
+**Saved discovery** shows the target list of each snapshot, per service, and which services a new run will reuse rather than search again. Only a full run saves a list: no focus, no service cap, no skipped search, not a pull-request scan. When the code changed since the list was saved and EVE has both commits, a new run keeps every saved function whose code did not change, and searches again only the changed code: the changed functions and the functions that call into them. The run log says how many it kept, for example `[Fuzz] Saved targets: kept 679 of 772; searching again only the code changed since e984692295b5`. Without both commits (an upload), the services whose files changed are searched again, as before.
 
 ![A repo's Saved discovery tab (public BrokenCrystals repository)](docs/images/repo-saved-discovery.png)
 
@@ -768,6 +768,10 @@ A function whose fuzzer stops before its budget, because it ran out of memory or
 **Restart run.** **⋯ → Restart run** starts a new run from the same source; the old run is kept. When the run saved its target list, **Reuse saved targets** is ticked: the new run takes that list (**This run** and its name, with the target count, the commit and when it was saved) and skips the target search for what the list covers. Untick it to search from scratch. It is not offered, and the dialog says why, when the run has no list, its target search was skipped, or the run was focused or capped. The list is passed to that one run only, never through EVE's own environment or `.env`.
 
 ![Restart run with Reuse saved targets ticked: This run's list of 1 target, same source, so the target search is skipped (sample data)](docs/images/restart-reuse.png)
+
+**Restart on the latest code.** For a run of a repo with a repository link, the dialog checks whether the run's branch has new commits. When it has, a **Code** block offers **Run on the latest code** (the default, with the number of new commits, the branch and its newest commit) or **Run again on the same commit**. On the latest code, the saved targets are kept for code that didn't change and only changed functions are searched again. When there are no new commits, or the run is an upload, the dialog is as before. When EVE can't reach the repository, the block says so with **Try again**, and **Run again on the same commit** is picked. The check uses the repository token from Settings and takes at most a few seconds; while it runs, the block says *Checking for new commits…*.
+
+![Restart run with new commits on the branch: Run on the latest code is picked (public BrokenCrystals repository)](docs/images/restart-latest.png)
 
 **Skip target.** The stage's title row has **Skip target** next to **Reset view** and **2D | 3D**, also in full screen. It skips the function on the stage, after a confirm that names it: its row in the Functions list then reads *stopped early by user*, and its findings so far are still triaged. It stops only that function, even when several targets share a name, such as the `POST` handlers of a Next.js app. It shows only while the stage shows a function being fuzzed, not on a harness build, a triage or a finished run. Each function under **Also fuzzing** has its own **Skip**.
 
