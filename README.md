@@ -1176,7 +1176,7 @@ The fault at the end of the attack path is labelled with what caught the bug:
 | **ESCAPE** | The input made the code act outside its boundary, such as opening a file outside the allowed folder. Path traversal, SSRF, XXE and command-injection findings get this label too. |
 | **HANG** | The input kept the code busy past the time limit: a denial of service. **Fault** shows the input and the limit. |
 | **MEMORY** | The input made the code use far too much memory. **Fault** shows how much it grew. |
-| **CPU** | The input made the code use far too much CPU time. **Fault** shows the usage. |
+| **CPU** | The input made the code use far too much CPU time. **Fault** shows the usage. Two kinds get their own title: **App slows down as input grows**, when the time grows much faster than the input (for example about 4x each time the input doubles), and **One part of the input makes the app much slower**, when most of the time comes from one part of the input. For both, **Fault** says what grew in plain words, and the caption under the chart gives the time at each input size measured. |
 | **INVARIANT** | A rule the code must always keep was broken, such as a token without a valid signature being accepted. |
 
 A finding that fits none of these shows its raw outcome in capitals, or **FAULT** when no outcome was recorded.
