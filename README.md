@@ -1099,9 +1099,10 @@ A panel with no data says **none**; EVE never guesses. Under the panels, chips n
 | Confirmed | Meaning |
 | --- | --- |
 | **replay** (or **poc**, **manual**) | Confirmed that way. |
+| **AddressSanitizer replay** | A plain replay did not crash again, but a replay on the AddressSanitizer build did. The finding keeps its rating. |
 | **in isolation** | The harness reproduced the fault in a fresh process. |
 | **replay recipe** | There is a replay command, but no recorded confirmation. |
-| **not reproduced** | A replay did not trigger it again. The chip reads **replay not reproduced** and the Proof panel says so in coral: treat the finding as unproven. A crash no replay reproduced is rated Medium at most. |
+| **not reproduced** | A replay did not trigger it again. The chip reads **replay not reproduced** and the Proof panel says so in coral: treat the finding as unproven. A crash that no replay reproduced and that came with no sanitizer report is rated Medium at most. |
 | **not recorded** | Nothing was recorded about a replay. |
 
 Hover over a panel title to see where its facts come from: **fuzzer** (measured), **the agent** (triage) or **EVE** (derived from the other two).
@@ -1167,7 +1168,7 @@ The fault at the end of the attack path is labelled with what caught the bug:
 
 A finding that fits none of these shows its raw outcome in capitals, or **FAULT** when no outcome was recorded.
 
-A finding that no replay reproduced shows **replay not reproduced** and a coral line in **Proof**. A crash no replay reproduced is rated Medium at most.
+A finding that no replay reproduced shows **replay not reproduced** and a coral line in **Proof**. A crash that no replay reproduced and that came with no sanitizer report is rated Medium at most.
 
 ### Deserialization and expression-injection findings
 
