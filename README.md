@@ -699,9 +699,22 @@ Below the stage, the run's **Functions** list shows each function's language (C+
 
 In a Python project, functions that run a database query, connect to a host or open a file path built from their input are fuzzed first, and among them the ones a route of your app reaches. A function picked with its parameter list, such as `parse_order(raw: str, strict: bool)`, is listed and fuzzed under its plain name, `parse_order`.
 
-![The Functions list of a run: a language tag and file per function, with inputs tried, edges and findings (sample data)](docs/images/functions-list.png)
+![The Functions list of a run: the summary bar, its state chips, the search, and the functions in groups by state (sample data)](docs/images/functions-list.png)
 
-- **Functions (N)** lists every function EVE picked, in the order it fuzzes them: up to 10,000. Functions left out as client-only code are not listed. A small tag before each name gives its language (C++, C, Python, Java, Kotlin, Go, JS/TS, Rust, Zig, PHP, Ruby, C# or Crystal), as the agent reports it or, failing that, from the file's extension. A `.h` file or an unknown extension gets no tag. Each row's source file fills in as soon as the functions are identified, before any harness is built. For an archive of several services, the path starts with the service's folder, shown brighter.
+- **Functions (N)** lists every function EVE picked: up to 10,000. They are grouped by state, in this order:
+  - **Fuzzing now** and **With findings** are always open. With findings puts the most severe findings first, then the functions with the most findings.
+  - **Up next** shows the next 10 functions in the queue. **+N more queued** shows the rest, and **Show only the next 10** hides them again.
+  - **Done, no findings**, **Couldn't build** and **Left out or skipped** start closed. Click a group's name, or press **Enter** or **Space** on it, to open or close it. A group shows 50 functions at first, and **Show 200 more** shows more.
+
+  **Left out or skipped** holds the functions you skipped or left out, and the ones EVE left out (see [Left out functions](#left-out-functions)), each with the same **Add back** or **Fuzz in a new run** as the **Left out functions** tab. **Couldn't build** includes the functions the run's token limit left unbuilt, each with the reason it wasn't built.
+
+  The bar above the list shows how many functions are in each state. Click a part of the bar, or its chip under it, to show only the functions in that state, and click it again to show all of them. **Has findings** shows only the functions with findings. When a run has functions in more than one language, each language has a chip too.
+
+  The search box finds functions by name, namespace (such as `YAML::`) or file, in upper or lower case. Press **/** anywhere on the run page to go to it. **Esc** clears it, and a second **Esc** leaves the box. While you search or filter, every group with a match opens and counts its matches, for example **13 of 692**, and **Clear** shows the whole list again.
+
+  ![The Functions list searched for YAML::, with each group counting its matches (sample data)](docs/images/functions-search.png)
+
+  In each group, the functions are in the order EVE fuzzes them. Functions left out as client-only code are not listed. A small tag before each name gives its language (C++, C, Python, Java, Kotlin, Go, JS/TS, Rust, Zig, PHP, Ruby, C# or Crystal), as the agent reports it or, failing that, from the file's extension. A `.h` file or an unknown extension gets no tag. Each row's source file fills in as soon as the functions are identified, before any harness is built. For an archive of several services, the path starts with the service's folder, shown brighter.
 
   Every target is its own row, also when several share a name, such as the `POST` handlers of a Next.js app: each `POST` row has its own file, state, faults, budget and coverage line.
 
@@ -758,7 +771,7 @@ A function whose fuzzer exits with an error before its first progress line (for 
 
 A function whose fuzzer stops before its budget, because it ran out of memory or on an unexpected error, is fuzzed once more for the inputs it had left, starting from what it had already found. The Run tab says `parse_header: fuzzing stopped because it ran out of memory at 14,700 of 200,000 inputs. Restarting it from where it was for the remaining 185,300 inputs.`, and the input count goes on from where it was. A crash found again in that second part counts once. If the fuzzer stops a second time, the function is failed with *Fuzzing stopped because it ran out of memory at 14,800 of 200,000 inputs, also after a restart. The findings so far are kept.* When the code under test uses too much memory, its test process is the one ended, so the function's fuzzing goes on.
 
-![The Functions list with one plain reason under each function that could not be harnessed, including an error in EVE itself (sample data)](docs/images/functions-failure-reasons.png)
+![The Functions list showing only Couldn't build, with one plain reason under each function (sample data)](docs/images/functions-failure-reasons.png)
 
 - **Stop** ends the run. When a stop has to wait for triage of faults already found, the run card shows **Stopping: finishing triage of N fault(s) (up to M min)**, and EVE waits up to twice that time before it ends the run. The wait survives an EVE restart.
 
@@ -781,7 +794,7 @@ A function whose fuzzer stops before its budget, because it ran out of memory or
 
 ![A row of the Build list, with the Skip of the harness being built (sample data)](docs/images/build-skip.png)
 
-**Leave a queued function out.** While the run is fuzzing, a function still in the queue can be dropped from it: point at its **queued** row in the **Functions** list, or reach it with **Tab**, and press **Leave out**. There is no confirm. The row reads **Leaving out… Undo** for 6 seconds, with a toast that offers **Undo** as well; after that it leaves **Functions** and shows on the **Left out functions** tab under **Left out by you**, where **Add back** returns it to its own place in the queue. A function you left out stays out across **Pause** and **Resume**. A new run of the same code starts with the full list again.
+**Leave a queued function out.** While the run is fuzzing, a function still in the queue can be dropped from it: point at its **queued** row in the **Functions** list, or reach it with **Tab**, and press **Leave out**. There is no confirm. The row reads **Leaving out… Undo** for 6 seconds, with a toast that offers **Undo** as well; after that it moves to the **Left out or skipped** group of **Functions** and to the **Left out functions** tab under **Left out by you**. **Add back** in either place returns it to its own place in the queue. A function you left out stays out across **Pause** and **Resume**. A new run of the same code starts with the full list again.
 
 **Skip suggestions.** While a target is fuzzed, EVE offers to skip it when no new code edge or finding came for 10 minutes, or when the last 3 progress reports were all under 200 executions/s. The card counts the function's work in inputs tried: when it last found a new edge and how many it has tried now. The card sits above the stage, with the run's other cards that ask you something. Choose **Skip**, **Dismiss** or **Skip and set**. An answered card leaves. **Dismiss** keeps the target fuzzing and asks no more about it for that reason, also across an EVE restart. **Skip and set** (Admin only) skips the target and turns on the matching **Skip a target when…** setting under **Settings → Runs**, so EVE skips such targets itself from then on: a small form shows the value, taken from the card and rounded (for example 50 minutes, or 40 inputs/s), and you can change it before you confirm. Nothing happens if you don't answer: EVE skips a target by itself only when you turned one of those settings on. A run waiting on one shows a `skip?` chip on its tile. The admin can answer on any run, an **Operate** token on the runs it started; a **Read** token sees the card without buttons. A target whose harness makes no executions for 5 minutes is failed, not skipped, and shows *No executions for 5 min*.
 
@@ -799,7 +812,7 @@ Every card names its target first, for example **`PEM_read_bio` · Execution rat
 
 ### Left out functions
 
-EVE fuzzes a function only when outside input (a request, URL, header, message, file or token) reaches risky code in it. The functions it found but did not plan are on the run page's **Left out functions (N)** tab, beside **Run**. The **Functions** header links to the same tab, for example **· 8 left out**. Each function has its language, its file and the reason it was left out:
+EVE fuzzes a function only when outside input (a request, URL, header, message, file or token) reaches risky code in it. The functions it found but did not plan are on the run page's **Left out functions (N)** tab, beside **Run**, and in the **Left out or skipped** group of the **Functions** list. Each function has its language, its file and the reason it was left out:
 
 - **Left out by you**: you took it out of this run's queue yourself, with **Leave out** on its **Functions** row. This group comes first, before the reasons EVE found below it.
 - **No risky code**: takes outside input, but reaches no risky operation, such as a command, query, file path or outbound URL.
