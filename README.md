@@ -1338,7 +1338,7 @@ Then open <http://127.0.0.1:8790> on your laptop.
 
 ### Engines: run scans on other machines
 
-Scans run on **engines**. EVE's own machine is the first one, **Local**. You can add Linux machines as more engines, so scans run there instead of on the machine EVE runs on. EVE starts each new scan on the least busy engine that is online. Your repository, AI and registry settings stay on EVE; an engine gets the code of each scan from EVE and deletes it when the scan ends.
+Scans run on **engines**. EVE's own machine is the first one, **Local**. You can add Linux machines as more engines, so scans run there instead of on the machine EVE runs on. EVE starts each new scan on the least busy engine that is online. Your repository and AI settings stay on EVE; an engine gets the code of each scan from EVE and deletes it when the scan ends.
 
 The **Engines** tab (between Lab and Settings) lists every engine with its status, load, scans, version and when EVE last heard from it. It is shown to the admin only.
 
@@ -1361,6 +1361,8 @@ The command works once and for one hour. Until it is used, the list shows it as 
 
 If EVE only listens on its own machine, **Add engine** says so and opens Remote access instead.
 
+**Before you run it:** use a machine set aside for scanning. Scans build and run the code they test, inside Docker. While a scan runs there, the engine also gets what that scan needs: your Bright key, the registry keys for the images it builds, and your network settings (**Settings → Network**), including the proxy and mirror addresses with any user name and password in them. It does not keep them after the scan.
+
 #### An engine's page
 
 Click an engine to open it. **Overview** shows its CPU, memory, free disk, the scans running there, its version, its load over the last hour, where it connects from and when it was added.
@@ -1369,7 +1371,7 @@ Click an engine to open it. **Overview** shows its CPU, memory, free disk, the s
 
 **Settings** changes it:
 - **Name**: how EVE shows it.
-- **Take new scans**: turn it off to let the scans there finish while no new ones start, for example before maintenance. The list marks it **not taking new scans**.
+- **Take new scans**: the same as **Disable** and **Enable** below.
 - **Scans at once**: how many scans the engine should take. Empty means automatic, from its cores and memory.
 - **CPU limit** (Local only): how much of EVE's machine scans may use, 80% by default. EVE keeps the rest for itself.
 
@@ -1377,16 +1379,16 @@ An engine updates itself when EVE updates: its row shows **updating** for a mome
 
 On a run's page, **on build-02** says where the run runs. It appears once you have added an engine, and opens that engine. The run's settings line says **uploaded code** for a run started from an archive and **repository run** for one started from a link.
 
-#### Revoke or delete an engine
+#### Disable, enable or delete an engine
 
-Both are in the engine's **⋯** menu and at the bottom of its Settings.
+All three are in the engine's **⋯** menu; Delete is also at the bottom of its Settings.
 
-- **Revoke** stops the engine from connecting to EVE again. Scans running there stop and show as Stopped here; you can restart them on another engine. The engine stays in the list as revoked.
-- **Delete** removes the engine. If it is online, it stops all its work right away, deletes its scan data and images and turns itself off. If it is offline, it gets the same notice the next time it connects. Findings and reports already in EVE stay.
+- **Disable** stops new scans from starting on the engine, for example before maintenance. Scans already running there finish. The engine stays connected and keeps updating itself, and the list shows it as **Disabled**. **Enable** lets new scans start there again. It is the same setting as **Take new scans**.
+- **Delete** removes the engine, and it can't connect to EVE again. If it is online, it stops all its work right away, deletes its scan data and images and turns itself off. If it is offline, it gets the same notice the next time it connects. Scans that were running there show as Stopped. Findings and reports already in EVE stay.
 
 To remove the software from the machine itself, run `sudo /opt/eve-engine/uninstall` there.
 
-The Local engine is part of EVE: it can't be revoked or deleted, only kept from taking new scans.
+The Local engine is part of EVE: it can be disabled, but not deleted. If every engine is disabled, a new scan doesn't start and says so.
 
 ### Where things are kept
 
