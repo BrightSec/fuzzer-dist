@@ -52,6 +52,8 @@ About five minutes of setup. After that, a run goes on by itself.
 8. **Know the labels.** The last step of the attack path names what caught the bug: **CRASH**, **MISMATCH**, **ESCAPE**, **HANG**, **MEMORY**, **CPU** or **INVARIANT**. A coral **Not reproduced** means a replay did not trigger it again. See [Labels](#labels).
 9. **Watch a repository (optional).** To have EVE scan each new pull request, open **Repos**, press **Add repo** and paste the repository's link. **Check** says whether EVE can read and write it; then pick what to scan and what EVE should do when it finds issues, and press **Start watching**. Scans start on their own from then on. See [Your first watched repo](#your-first-watched-repo).
 
+10. **Add an engine (optional).** To run scans on another Linux machine, turn on Remote access with HTTPS, open **Engines**, press **Add engine** and run the one command it shows on that machine. See [Engines](#engines-run-scans-on-other-machines).
+
 Next: **Open in Lab** gives you a shell with the input at `/payload` and `/repro.sh`, and a Lab AI that works the finding with you. To check your static-analysis results, start a run with a SARIF file (see [Validate SAST results](#8-validate-sast-results-optional)).
 
 ---
@@ -1333,6 +1335,60 @@ ssh -L 8790:127.0.0.1:8790 you@eve-host
 ```
 
 Then open <http://127.0.0.1:8790> on your laptop.
+
+### Engines: run scans on other machines
+
+Scans run on **engines**. EVE's own machine is the first one, **Local**. You can add Linux machines as more engines, so scans run there instead of on the machine EVE runs on. EVE starts each new scan on the least busy engine that is online. Your repository and AI settings stay on EVE; an engine gets the code of each scan from EVE and deletes it when the scan ends.
+
+The **Engines** tab (between Lab and Settings) lists every engine with its status, load, scans, version and when EVE last heard from it. It is shown to the admin only.
+
+![The Engines tab: this machine and three added engines, one of them offline, and an install command waiting to be used (sample data)](docs/images/engines.png)
+
+#### Add an engine
+
+You need: a Linux machine (x64 or arm64) with Docker (with its buildx plugin) and systemd, set aside for scanning, that can reach EVE. EVE never connects to the engine. EVE itself must be reachable over the network with HTTPS: turn on **Settings → Remote access** first (see [Use it from another computer](#use-it-from-another-computer)).
+
+1. Open **Engines** and press **Add engine**. EVE shows one command.
+
+   ![Add an engine: the one-line command, when it expires, and EVE's key (sample data)](docs/images/add-engine.png)
+
+2. Press **Copy**, and run the command on the engine machine. It asks for `sudo`. It downloads the engine from EVE, checks it, installs it as a service and connects it to EVE.
+3. The dialog says when the engine has connected, and from which address. Check that the address is the machine you used, then press **Done**. New scans can run there now.
+
+   ![Add an engine: the new engine has connected (sample data)](docs/images/add-engine-connected.png)
+
+The command works once and for one hour. Until it is used, the list shows it as **New engine · waiting to connect**, with **Cancel**. Pressing **Add engine** again makes a new command, and the old one stops working. **EVE's key** in the dialog is the same key shown under Settings → Remote access: the command only talks to an EVE with that key.
+
+If EVE only listens on its own machine, **Add engine** says so and opens Remote access instead.
+
+**Before you run it:** use a machine set aside for scanning. Scans build and run the code they test, inside Docker. While a scan runs there, the engine also gets what that scan needs: your Bright key, the registry keys for the images it builds, and your network settings (**Settings → Network**), including the proxy and mirror addresses with any user name and password in them. It does not keep them after the scan.
+
+#### An engine's page
+
+Click an engine to open it. **Overview** shows its CPU, memory, free disk, the scans running there, its version, its load over the last hour, where it connects from and when it was added.
+
+![An engine's page: load over the last hour, its machine, and the scans running there (sample data)](docs/images/engine-page.png)
+
+**Settings** changes it:
+- **Name**: how EVE shows it.
+- **Take new scans**: the same as **Disable** and **Enable** below.
+- **Scans at once**: how many scans the engine should take. Empty means automatic, from its cores and memory.
+- **CPU limit** (Local only): how much of EVE's machine scans may use, 80% by default. EVE keeps the rest for itself.
+
+An engine updates itself when EVE updates: its row shows **updating** for a moment, and scans already running there keep going.
+
+On a run's page, **on build-02** says where the run runs. It appears once you have added an engine, and opens that engine. The run's settings line says **uploaded code** for a run started from an archive and **repository run** for one started from a link.
+
+#### Disable, enable or delete an engine
+
+All three are in the engine's **⋯** menu; Delete is also at the bottom of its Settings.
+
+- **Disable** stops new scans from starting on the engine, for example before maintenance. Scans already running there finish. The engine stays connected and keeps updating itself, and the list shows it as **Disabled**. **Enable** lets new scans start there again. It is the same setting as **Take new scans**.
+- **Delete** removes the engine, and it can't connect to EVE again. If it is online, it stops all its work right away, deletes its scan data and images and turns itself off. If it is offline, it gets the same notice the next time it connects. Scans that were running there show as Stopped. Findings and reports already in EVE stay.
+
+To remove the software from the machine itself, run `sudo /opt/eve-engine/uninstall` there.
+
+The Local engine is part of EVE: it can be disabled, but not deleted. If every engine is disabled, a new scan doesn't start and says so.
 
 ### Where things are kept
 
